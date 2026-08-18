@@ -1,0 +1,10 @@
+{
+  "policy": "sac",
+  "episodes": 5,
+  "average_reward": 169.04690484534044,
+  "success_rate": 1.0,
+  "safety_violations": 0,
+  "minimum_safety_margin": 0.24482012216876486,
+  "mean_mpc_solve_ms": 12.504674032503544,
+  "mean_cbf_solve_ms": 0.8794754824907614
+}

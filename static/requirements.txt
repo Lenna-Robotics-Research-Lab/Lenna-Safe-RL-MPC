@@ -1,0 +1,8 @@
+numpy>=1.26,<3
+scipy>=1.11,<2
+torch>=2.2,<3
+casadi>=3.6.5,<4
+osqp>=0.6.5,<2
+matplotlib>=3.8,<4
+PyYAML>=6,<7
+pytest>=8,<9
