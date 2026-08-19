@@ -1,0 +1,9 @@
+Error in cpuinfo: failed to parse processor information from /proc/cpuinfo
+dense_mixed ep=00 seed=11400 success=0 collision=1 min_h= -0.065 path=  3.24 time=  5.4s qp95= 114.8ms
+fast_crossing ep=00 seed=12400 success=0 collision=1 min_h= -0.072 path=  3.06 time=  4.3s qp95=  47.8ms
+
+scenario | obstacles | success[%] | collision[%] | min_h[m] | duration[s] | qp95[ms]
+--- | ---: | ---: | ---: | ---: | ---: | ---:
+dense_mixed | 10 | 0.0 | 100.0 | -0.065 | 5.40 | 114.8
+fast_crossing | 8 | 0.0 | 100.0 | -0.072 | 4.30 | 47.8
+SAVED results/scenario_failure_gifs

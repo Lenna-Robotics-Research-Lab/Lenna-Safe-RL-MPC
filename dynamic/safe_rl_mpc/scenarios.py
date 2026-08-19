@@ -1,0 +1,132 @@
+"""Scenario-suite loading and fixed-size policy observation adaptation.
+
+The low-level unified MPC-HOCBF controller is constructed for the actual
+number of obstacles in each scenario.  A saved SAC policy, however, has a
+fixed observation dimension.  ``adapt_policy_observation`` therefore keeps
+the nearest obstacle slots (the environment already sorts them by distance)
+and pads missing slots with a far-away, stationary obstacle representation.
+Only the learned policy input is adapted; the heuristic prior, MPC, collision
+checker, and HOCBF constraints still receive the complete scenario.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass, fields, is_dataclass
+from pathlib import Path
+from typing import Any, Dict, List, Mapping, Sequence
+
+import numpy as np
+import yaml
+
+from .config import SystemConfig
+
+
+@dataclass(frozen=True)
+class ScenarioDefinition:
+    """One named set of configuration overrides."""
+
+    identifier: str
+    description: str
+    overrides: Dict[str, Any]
+    seed_offset: int = 0
+
+
+def _merge_dataclass(instance: Any, values: Mapping[str, Any], prefix: str = "") -> None:
+    if not is_dataclass(instance):
+        raise TypeError("scenario override target must be a dataclass")
+    valid = {item.name for item in fields(instance)}
+    for key, value in values.items():
+        path = "{}.{}".format(prefix, key) if prefix else key
+        if key not in valid:
+            raise KeyError("Unknown scenario configuration key: {}".format(path))
+        current = getattr(instance, key)
+        if is_dataclass(current):
+            if not isinstance(value, Mapping):
+                raise TypeError("Scenario override {} must be a mapping".format(path))
+            _merge_dataclass(current, value, path)
+        else:
+            if isinstance(current, tuple) and isinstance(value, Sequence) and not isinstance(value, str):
+                value = tuple(value)
+            setattr(instance, key, value)
+
+
+def apply_scenario(base: SystemConfig, scenario: ScenarioDefinition) -> SystemConfig:
+    """Return an independent config with ``scenario`` overrides applied."""
+
+    result = deepcopy(base)
+    _merge_dataclass(result, scenario.overrides)
+    return result
+
+
+def load_scenario_suite(path: str | Path) -> List[ScenarioDefinition]:
+    """Load and validate a YAML list under the top-level ``scenarios`` key."""
+
+    with Path(path).open("r", encoding="utf-8") as stream:
+        document = yaml.safe_load(stream) or {}
+    if not isinstance(document, Mapping) or not isinstance(document.get("scenarios"), list):
+        raise ValueError("Scenario suite must contain a top-level 'scenarios' list")
+    definitions: List[ScenarioDefinition] = []
+    seen = set()
+    for index, item in enumerate(document["scenarios"]):
+        if not isinstance(item, Mapping):
+            raise TypeError("Scenario {} must be a mapping".format(index))
+        identifier = str(item.get("id", "")).strip()
+        if not identifier:
+            raise ValueError("Scenario {} has no non-empty id".format(index))
+        if identifier in seen:
+            raise ValueError("Duplicate scenario id: {}".format(identifier))
+        overrides = item.get("overrides", {})
+        if not isinstance(overrides, Mapping):
+            raise TypeError("Scenario {} overrides must be a mapping".format(identifier))
+        seen.add(identifier)
+        definitions.append(
+            ScenarioDefinition(
+                identifier=identifier,
+                description=str(item.get("description", "")),
+                overrides=dict(overrides),
+                seed_offset=int(item.get("seed_offset", 1000 * index)),
+            )
+        )
+    return definitions
+
+
+def adapt_policy_observation(
+    observation: np.ndarray,
+    target_size: int,
+    prefix_size: int = 4,
+    obstacle_slot_size: int = 6,
+) -> np.ndarray:
+    """Resize the obstacle-slot portion of an observation for a saved actor.
+
+    The first four entries (goal and robot motion) are always retained.  When
+    too many obstacles are present, the nearest slots are kept because
+    ``DynamicNavigationEnv.observation`` already orders them by distance.
+    Missing slots are represented as stationary obstacles outside the normal
+    sensor range.  This adapter is an evaluation convenience, not a substitute
+    for training with the intended maximum crowd density.
+    """
+
+    values = np.asarray(observation, dtype=np.float32).reshape(-1)
+    if target_size < prefix_size or (target_size - prefix_size) % obstacle_slot_size:
+        raise ValueError("target_size is incompatible with the obstacle-slot observation format")
+    if len(values) < prefix_size or (len(values) - prefix_size) % obstacle_slot_size:
+        raise ValueError("observation is incompatible with the obstacle-slot format")
+    if len(values) == target_size:
+        return values.copy()
+
+    target_slots = (target_size - prefix_size) // obstacle_slot_size
+    current_slots = (len(values) - prefix_size) // obstacle_slot_size
+    result = np.empty(target_size, dtype=np.float32)
+    result[:prefix_size] = values[:prefix_size]
+    keep = min(current_slots, target_slots)
+    kept_values = keep * obstacle_slot_size
+    result[prefix_size : prefix_size + kept_values] = values[
+        prefix_size : prefix_size + kept_values
+    ]
+    # [relative x, relative y, clearance, relative vx, relative vy, dynamic]
+    far_slot = np.asarray([2.5, 2.5, 2.5, 0.0, 0.0, 0.0], dtype=np.float32)
+    for slot in range(keep, target_slots):
+        start = prefix_size + slot * obstacle_slot_size
+        result[start : start + obstacle_slot_size] = far_slot
+    return result

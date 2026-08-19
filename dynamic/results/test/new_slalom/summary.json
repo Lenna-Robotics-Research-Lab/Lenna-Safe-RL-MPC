@@ -1,0 +1,362 @@
+{
+  "mode": "A",
+  "mode_name": "A_RL_MPC_CBF",
+  "episodes_per_scenario": 10,
+  "seed_base": 9000,
+  "policy_checkpoint": "checkpoints/sac_unfiltered.pt",
+  "policy_observation_size": 40,
+  "policy_obstacle_slots": 6,
+  "checkpoint_metadata": {
+    "algorithm": "Soft Actor-Critic with demonstrator warm start",
+    "filter_active_during_training": false,
+    "seed": 17,
+    "demonstration_episodes": 6,
+    "online_episodes": 8,
+    "updates": 268,
+    "behavior_cloning_final_loss": 0.12361712753772736,
+    "post_training_behavior_cloning_steps": 600,
+    "post_training_behavior_cloning_loss": 0.11410102248191833,
+    "wall_time_s": 37.35730209200028,
+    "config": {
+      "seed": 7,
+      "robot": {
+        "dt": 0.1,
+        "radius": 0.25,
+        "v_min": 0.0,
+        "v_max": 1.05,
+        "omega_min": -1.8,
+        "omega_max": 1.8,
+        "acceleration_min": -2.8,
+        "acceleration_max": 1.6,
+        "angular_acceleration_min": -3.2,
+        "angular_acceleration_max": 3.2
+      },
+      "mpc": {
+        "horizon": 10,
+        "backend": "auto",
+        "max_iterations": 70,
+        "solver_tolerance": 0.0002,
+        "position_weight": 5.0,
+        "heading_weight": 0.25,
+        "speed_weight": 0.35,
+        "acceleration_weight": 0.07,
+        "angular_acceleration_weight": 0.05,
+        "control_rate_weight": 0.1,
+        "terminal_weight": 25.0,
+        "obstacle_slack_weight": 20000.0,
+        "planning_margin": 0.18
+      },
+      "cbf": {
+        "safety_margin": 0.16,
+        "gamma1": 2.0,
+        "gamma2": 2.0,
+        "active_distance": 2.8,
+        "backend": "auto",
+        "tolerance": 2e-05,
+        "acceleration_weight": 1.0,
+        "angular_acceleration_weight": 0.25,
+        "obstacle_acceleration_bound": 0.16,
+        "predictive_guard_horizon": 1.0,
+        "predictive_guard_margin": 0.1,
+        "predictive_braking_gain": 1.35
+      },
+      "dynamic_obstacles": {
+        "count": 3,
+        "radius": 0.28,
+        "speed": 0.48,
+        "behavior": "mixed",
+        "motion_uncertainty": 0.1,
+        "sensing_noise_position": 0.015,
+        "sensing_noise_velocity": 0.025
+      },
+      "environment": {
+        "start": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "goal": [
+          6.0,
+          0.0
+        ],
+        "goal_tolerance": 0.3,
+        "world_bounds": [
+          -0.7,
+          6.7,
+          -2.5,
+          2.5
+        ],
+        "max_control_steps": 140,
+        "subgoal_hold_steps": 4,
+        "max_subgoal_distance": 1.35,
+        "sensor_range": 4.5,
+        "static_obstacles": [
+          [
+            1.9,
+            1.12,
+            0.38
+          ],
+          [
+            3.25,
+            -1.05,
+            0.4
+          ],
+          [
+            4.7,
+            1.05,
+            0.4
+          ]
+        ],
+        "progress_reward": 10.0,
+        "step_penalty": 0.07,
+        "control_penalty": 0.012,
+        "intervention_penalty": 0.02,
+        "success_reward": 120.0,
+        "collision_penalty": 120.0
+      },
+      "sac": {
+        "hidden_sizes": [
+          192,
+          192
+        ],
+        "replay_capacity": 120000,
+        "batch_size": 64,
+        "discount": 0.99,
+        "target_smoothing": 0.005,
+        "actor_learning_rate": 0.0003,
+        "critic_learning_rate": 0.0003,
+        "alpha_learning_rate": 0.0003,
+        "target_entropy": -2.0,
+        "reward_scale": 0.1,
+        "behavior_cloning_steps": 1000,
+        "demonstration_episodes": 6,
+        "online_imitation_steps": 80,
+        "imitation_weight": 3.0,
+        "imitation_decay_steps": 5000,
+        "updates_per_step": 1
+      }
+    }
+  },
+  "scenario_definitions": {
+    "static_slalom": {
+      "description": "Six static obstacles arranged as a slalom with no pedestrians.",
+      "seed_offset": 1000,
+      "effective_config": {
+        "seed": 7,
+        "robot": {
+          "dt": 0.1,
+          "radius": 0.25,
+          "v_min": 0.0,
+          "v_max": 1.05,
+          "omega_min": -1.8,
+          "omega_max": 1.8,
+          "acceleration_min": -2.8,
+          "acceleration_max": 1.6,
+          "angular_acceleration_min": -3.2,
+          "angular_acceleration_max": 3.2
+        },
+        "mpc": {
+          "horizon": 15,
+          "backend": "auto",
+          "max_iterations": 8000,
+          "solver_tolerance": 0.0002,
+          "position_weight": 5.0,
+          "heading_weight": 0.25,
+          "speed_weight": 0.35,
+          "acceleration_weight": 0.07,
+          "angular_acceleration_weight": 0.05,
+          "control_rate_weight": 0.1,
+          "terminal_weight": 25.0,
+          "obstacle_slack_weight": 20000.0,
+          "planning_margin": 0.06,
+          "cbf_gamma1": 3.2,
+          "cbf_gamma2": 3.2,
+          "trust_region_acceleration": 3.0,
+          "trust_region_angular_acceleration": 3.2,
+          "qp_regularization": 1e-06,
+          "slack_tolerance": 0.0001
+        },
+        "cbf": {
+          "safety_margin": 0.06,
+          "gamma1": 2.0,
+          "gamma2": 2.0,
+          "active_distance": 2.8,
+          "backend": "auto",
+          "tolerance": 2e-05,
+          "acceleration_weight": 1.0,
+          "angular_acceleration_weight": 0.25,
+          "obstacle_acceleration_bound": 0.16,
+          "predictive_guard_horizon": 1.0,
+          "predictive_guard_margin": 0.1,
+          "predictive_braking_gain": 1.35
+        },
+        "dynamic_obstacles": {
+          "count": 0,
+          "radius": 0.28,
+          "speed": 0.48,
+          "behavior": "mixed",
+          "motion_uncertainty": 0.1,
+          "sensing_noise_position": 0.015,
+          "sensing_noise_velocity": 0.025
+        },
+        "environment": {
+          "start": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "goal": [
+            6.0,
+            0.0
+          ],
+          "goal_tolerance": 0.3,
+          "world_bounds": [
+            -0.7,
+            6.7,
+            -2.5,
+            2.5
+          ],
+          "max_control_steps": 140,
+          "subgoal_hold_steps": 4,
+          "max_subgoal_distance": 1.35,
+          "sensor_range": 4.5,
+          "static_obstacles": [
+            [
+              1.15,
+              0.82,
+              0.34
+            ],
+            [
+              1.95,
+              -0.82,
+              0.34
+            ],
+            [
+              2.75,
+              0.7,
+              0.34
+            ],
+            [
+              3.55,
+              -0.7,
+              0.34
+            ],
+            [
+              4.35,
+              0.55,
+              0.34
+            ],
+            [
+              5.15,
+              -0.55,
+              0.34
+            ]
+          ],
+          "progress_reward": 10.0,
+          "step_penalty": 0.07,
+          "control_penalty": 0.012,
+          "intervention_penalty": 0.02,
+          "success_reward": 120.0,
+          "collision_penalty": 120.0
+        },
+        "sac": {
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "replay_capacity": 120000,
+          "batch_size": 64,
+          "discount": 0.99,
+          "target_smoothing": 0.005,
+          "actor_learning_rate": 0.0003,
+          "critic_learning_rate": 0.0003,
+          "alpha_learning_rate": 0.0003,
+          "target_entropy": -2.0,
+          "reward_scale": 0.1,
+          "behavior_cloning_steps": 1000,
+          "demonstration_episodes": 6,
+          "online_imitation_steps": 80,
+          "imitation_weight": 3.0,
+          "imitation_decay_steps": 5000,
+          "updates_per_step": 1,
+          "deployment_residual_weight": 0.1
+        }
+      }
+    }
+  },
+  "summaries": [
+    {
+      "scenario": "static_slalom",
+      "description": "Six static obstacles arranged as a slalom with no pedestrians.",
+      "mode": "A",
+      "static_obstacles": 6,
+      "dynamic_obstacles": 0,
+      "total_obstacles": 6,
+      "dynamic_speed_mps": 0.48,
+      "behavior": "mixed",
+      "motion_uncertainty": 0.1,
+      "position_noise_m": 0.015,
+      "velocity_noise_mps": 0.025,
+      "episodes": 10,
+      "reward_mean": 131.80730135739782,
+      "reward_std": 62.31209036664382,
+      "success_mean": 0.8,
+      "success_std": 0.4,
+      "collision_mean": 0.0,
+      "collision_std": 0.0,
+      "out_of_bounds_mean": 0.0,
+      "out_of_bounds_std": 0.0,
+      "duration_s_mean": 10.430000000000001,
+      "duration_s_std": 1.8841709051994193,
+      "time_to_goal_s_mean": 9.537500000000001,
+      "time_to_goal_s_std": 0.6744210480108106,
+      "path_length_m_mean": 6.115803582521955,
+      "path_length_m_std": 1.826218009137484,
+      "path_efficiency_pct_mean": 69.95869164444159,
+      "path_efficiency_pct_std": 35.60451594240247,
+      "minimum_safety_margin_m_mean": 0.013926890377933909,
+      "minimum_safety_margin_m_std": 0.015319871924605594,
+      "safety_violation_steps_mean": 17.0,
+      "safety_violation_steps_std": 34.49347764433154,
+      "control_effort_mean": 62.35899614267676,
+      "control_effort_std": 13.406866172648591,
+      "control_smoothness_mean": 2.266468693911986,
+      "control_smoothness_std": 1.7986309740959692,
+      "interventions_mean": 0.0,
+      "interventions_std": 0.0,
+      "intervention_rate_pct_mean": 0.0,
+      "intervention_rate_pct_std": 0.0,
+      "mean_intervention_magnitude_mean": 0.0,
+      "mean_intervention_magnitude_std": 0.0,
+      "mpc_failures_mean": 13.0,
+      "mpc_failures_std": 26.248809496813376,
+      "cbf_failures_mean": 16.3,
+      "cbf_failures_std": 27.225172175764108,
+      "mean_mpc_ms_mean": 28.53045619134581,
+      "mean_mpc_ms_std": 6.5014682338985965,
+      "p95_mpc_ms_mean": 40.12794674010363,
+      "p95_mpc_ms_std": 21.459952873141575,
+      "mean_cbf_ms_mean": 0.0,
+      "mean_cbf_ms_std": 0.0,
+      "p95_cbf_ms_mean": 0.0,
+      "p95_cbf_ms_std": 0.0,
+      "minimum_hocbf_residual_mean": -0.1911638017742958,
+      "minimum_hocbf_residual_std": 0.247835787008667,
+      "maximum_hocbf_slack_mean": 0.19609142503200092,
+      "maximum_hocbf_slack_std": 0.11822915061094091,
+      "hocbf_relaxed_steps_mean": 28.0,
+      "hocbf_relaxed_steps_std": 26.21449980449751,
+      "minimum_predicted_hocbf_residual_mean": -13.80176811825767,
+      "minimum_predicted_hocbf_residual_std": 17.23073737463597,
+      "high_level_steps_mean": 26.4,
+      "high_level_steps_std": 4.521061822182926,
+      "success_rate_pct": 80.0,
+      "collision_rate_pct": 0.0
+    }
+  ],
+  "observation_adapter": "nearest trained number of slots; far-away padding when fewer"
+}

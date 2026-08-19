@@ -1,0 +1,39 @@
+Error in cpuinfo: failed to parse processor information from /proc/cpuinfo
+A ep=00 success=1 collision=0 min_h=  0.224 path=  8.26 time=  8.2s
+A ep=01 success=1 collision=0 min_h=  0.168 path=  9.25 time= 10.3s
+A ep=02 success=1 collision=0 min_h=  0.231 path=  5.95 time=  6.0s
+A ep=03 success=1 collision=0 min_h=  0.097 path=  8.68 time=  8.6s
+A ep=04 success=1 collision=0 min_h=  0.219 path=  8.55 time=  8.6s
+B ep=00 success=1 collision=0 min_h=  0.224 path=  8.26 time=  8.2s
+B ep=01 success=0 collision=1 min_h= -0.076 path=  9.36 time= 10.1s
+B ep=02 success=1 collision=0 min_h=  0.231 path=  5.95 time=  6.0s
+B ep=03 success=1 collision=0 min_h=  0.039 path=  8.68 time=  8.6s
+B ep=04 success=1 collision=0 min_h=  0.015 path=  8.47 time=  8.4s
+C ep=00 success=0 collision=1 min_h= -0.085 path=  3.28 time=  4.2s
+C ep=01 success=0 collision=1 min_h= -0.077 path=  1.44 time=  2.4s
+C ep=02 success=1 collision=0 min_h=  0.310 path=  5.72 time=  6.0s
+C ep=03 success=1 collision=0 min_h=  0.175 path=  5.79 time=  6.1s
+C ep=04 success=0 collision=1 min_h= -0.076 path=  2.89 time=  4.8s
+D ep=00 success=0 collision=1 min_h= -0.163 path=  3.01 time=  3.2s
+D ep=01 success=0 collision=1 min_h= -0.113 path=  1.12 time=  1.4s
+Polishing not needed - no active set detected at optimal point
+Polishing not needed - no active set detected at optimal point
+Polishing not needed - no active set detected at optimal point
+Polishing not needed - no active set detected at optimal point
+D ep=02 success=1 collision=0 min_h=  0.280 path=  5.71 time=  5.8s
+D ep=03 success=0 collision=1 min_h= -0.097 path=  3.12 time=  3.3s
+D ep=04 success=0 collision=1 min_h= -0.137 path=  0.91 time=  1.2s
+E ep=00 success=1 collision=0 min_h=  0.124 path=  8.16 time=  8.1s
+E ep=01 success=1 collision=0 min_h=  0.181 path=  9.24 time= 10.3s
+E ep=02 success=1 collision=0 min_h=  0.208 path=  5.95 time=  6.0s
+E ep=03 success=1 collision=0 min_h=  0.023 path=  8.40 time= 10.2s
+E ep=04 success=1 collision=0 min_h=  0.219 path=  8.66 time=  8.7s
+
+configuration | success_rate_pct | collision_rate_pct | safety_violation_steps_mean | path_efficiency_pct_mean | duration_s_mean | control_effort_mean
+--- | --- | --- | --- | --- | --- | ---
+A | 100.000 | 0.000 | 0.000 | 75.352 | 8.340 | 15.208
+B | 80.000 | 20.000 | 0.400 | 62.508 | 8.260 | 15.536
+C | 40.000 | 60.000 | 2.000 | 40.000 | 4.700 | 15.340
+D | 20.000 | 80.000 | 1.600 | 20.000 | 2.980 | 8.733
+E | 100.000 | 0.000 | 0.000 | 75.847 | 8.660 | 21.790
+SAVED results/unified_validation

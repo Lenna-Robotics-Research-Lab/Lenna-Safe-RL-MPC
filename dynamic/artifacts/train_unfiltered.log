@@ -1,0 +1,18 @@
+Error in cpuinfo: failed to parse processor information from /proc/cpuinfo
+DEMO 00 reward=  168.00 success=1 collision=0 min_h=  0.141
+DEMO 01 reward=  169.33 success=1 collision=0 min_h=  0.027
+DEMO 02 reward=  168.74 success=1 collision=0 min_h=  0.016
+DEMO 03 reward=  165.15 success=1 collision=0 min_h=  0.021
+DEMO 04 reward=  168.96 success=1 collision=0 min_h=  0.014
+DEMO 05 reward=  169.27 success=1 collision=0 min_h=  0.083
+BC steps=1000 final_loss=0.123617
+TRAIN 00 reward=  161.78 success=1 collision=0 min_h=  0.032 updates=26
+TRAIN 01 reward=   31.49 success=0 collision=0 min_h=  0.007 updates=61
+TRAIN 02 reward=    3.01 success=0 collision=0 min_h=  0.010 updates=96
+TRAIN 03 reward= -106.45 success=0 collision=1 min_h= -0.170 updates=128
+TRAIN 04 reward=    0.63 success=0 collision=0 min_h=  0.014 updates=163
+TRAIN 05 reward=   12.71 success=0 collision=0 min_h=  0.024 updates=198
+TRAIN 06 reward=    9.80 success=0 collision=0 min_h=  0.003 updates=233
+TRAIN 07 reward=    0.32 success=0 collision=0 min_h=  0.051 updates=268
+POST_BC steps=600 final_loss=0.114101
+SAVED checkpoints/sac_unfiltered.pt

@@ -1,0 +1,25 @@
+Error in cpuinfo: failed to parse processor information from /proc/cpuinfo
+nominal_mixed ep=00 seed=9400 success=1 collision=0 min_h=  0.138 path=  9.54 time= 11.4s qp95=  38.0ms
+nominal_mixed ep=01 seed=9401 success=1 collision=0 min_h=  0.040 path=  7.18 time=  9.0s qp95=  36.0ms
+nominal_mixed ep=02 seed=9402 success=0 collision=0 min_h=  0.049 path= 10.53 time= 14.0s qp95=  37.5ms
+static_slalom ep=00 seed=10400 success=1 collision=0 min_h=  0.209 path=  9.49 time= 10.1s qp95=  33.0ms
+static_slalom ep=01 seed=10401 success=1 collision=0 min_h=  0.239 path=  9.28 time=  9.9s qp95= 110.3ms
+static_slalom ep=02 seed=10402 success=1 collision=0 min_h=  0.226 path=  9.49 time= 10.1s qp95=  97.5ms
+dense_mixed ep=00 seed=11400 success=0 collision=1 min_h= -0.065 path=  3.24 time=  5.4s qp95= 148.9ms
+dense_mixed ep=01 seed=11401 success=1 collision=0 min_h=  0.177 path= 10.18 time= 10.9s qp95=  81.8ms
+dense_mixed ep=02 seed=11402 success=1 collision=0 min_h=  0.294 path=  5.74 time=  5.8s qp95=  82.3ms
+fast_crossing ep=00 seed=12400 success=0 collision=1 min_h= -0.072 path=  3.06 time=  4.3s qp95=  53.0ms
+fast_crossing ep=01 seed=12401 success=1 collision=0 min_h=  0.149 path=  6.78 time=  8.0s qp95=  43.2ms
+fast_crossing ep=02 seed=12402 success=1 collision=0 min_h=  0.176 path=  9.04 time=  9.5s qp95=  43.7ms
+noisy_uncertain ep=00 seed=13400 success=1 collision=0 min_h=  0.047 path=  8.04 time= 10.9s qp95=  52.5ms
+noisy_uncertain ep=01 seed=13401 success=1 collision=0 min_h=  0.228 path=  9.84 time= 10.8s qp95=  40.6ms
+noisy_uncertain ep=02 seed=13402 success=0 collision=1 min_h= -0.069 path=  3.04 time= 12.8s qp95= 120.1ms
+
+scenario | obstacles | success[%] | collision[%] | min_h[m] | duration[s] | qp95[ms]
+--- | ---: | ---: | ---: | ---: | ---: | ---:
+nominal_mixed | 6 | 66.7 | 0.0 | 0.076 | 11.47 | 37.2
+static_slalom | 6 | 100.0 | 0.0 | 0.225 | 10.03 | 80.3
+dense_mixed | 10 | 66.7 | 33.3 | 0.135 | 7.37 | 104.3
+fast_crossing | 8 | 66.7 | 33.3 | 0.085 | 7.27 | 46.6
+noisy_uncertain | 7 | 66.7 | 33.3 | 0.069 | 11.50 | 71.1
+SAVED results/scenario_suite_A_3seeds

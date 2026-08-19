@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Train a SAC subgoal policy, optionally with the HOCBF active in the loop."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+from time import perf_counter
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from safe_rl_mpc.config import load_config
+from safe_rl_mpc.experiments import seed_everything
+from safe_rl_mpc.hierarchy import ABLATION_MODES, HierarchicalNavigationEnv
+from safe_rl_mpc.rl.heuristic import HeuristicSubgoalPolicy
+from safe_rl_mpc.rl.replay_buffer import ReplayBuffer
+from safe_rl_mpc.rl.sac import SACAgent
+from safe_rl_mpc.utils.io import write_csv, write_json
+
+
+def collect_demonstrations(environment, heuristic, replay, episode_count, seed):
+    observations, actions = [], []
+    rows = []
+    for episode in range(episode_count):
+        observation, _ = environment.reset(seed=seed + episode, randomize=True)
+        total_reward = 0.0
+        done = False
+        while not done:
+            action = heuristic.act(observation)
+            next_observation, reward, terminated, truncated, info = environment.step(action)
+            replay.add(observation, action, reward, next_observation, terminated or truncated)
+            observations.append(observation.copy())
+            actions.append(action.copy())
+            observation = next_observation
+            total_reward += reward
+            done = bool(terminated or truncated)
+        rows.append(
+            {
+                "phase": "demonstration",
+                "episode": episode,
+                "reward": total_reward,
+                "success": info["success"],
+                "collision": info["collision"],
+                "minimum_safety_margin_m": min(environment.plant.safety_margins),
+                "path_length_m": environment.plant.path_length(),
+                "updates": 0,
+            }
+        )
+        print(
+            "DEMO {:02d} reward={:8.2f} success={} collision={} min_h={:7.3f}".format(
+                episode,
+                total_reward,
+                int(info["success"]),
+                int(info["collision"]),
+                min(environment.plant.safety_margins),
+            ),
+            flush=True,
+        )
+    return np.asarray(observations), np.asarray(actions), rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="configs/dynamic_crowd.yaml")
+    parser.add_argument("--episodes", type=int, default=10, help="online SAC episodes")
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--with-cbf", action="store_true", help="activate CBF during data collection")
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--device", default="auto")
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    seed = config.seed if args.seed is None else args.seed
+    seed_everything(seed)
+    mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
+    environment = HierarchicalNavigationEnv(config, mode)
+    heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
+    replay = ReplayBuffer(
+        environment.observation_size, 2, config.sac.replay_capacity, seed
+    )
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    started = perf_counter()
+
+    demo_observations, demo_actions, logs = collect_demonstrations(
+        environment,
+        heuristic,
+        replay,
+        config.sac.demonstration_episodes,
+        seed + 100,
+    )
+    synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
+        3500, environment.observation_size, np.random.default_rng(seed + 1)
+    )
+    bc_observations = np.concatenate([synthetic_obs, demo_observations])
+    bc_actions = np.concatenate([synthetic_actions, demo_actions])
+    bc_loss = agent.behavior_clone(
+        bc_observations,
+        bc_actions,
+        config.sac.behavior_cloning_steps,
+        seed=seed,
+    )
+    print("BC steps={} final_loss={:.6f}".format(config.sac.behavior_cloning_steps, bc_loss))
+
+    total_updates = 0
+    for episode in range(args.episodes):
+        observation, _ = environment.reset(seed=seed + 1000 + episode, randomize=True)
+        total_reward = 0.0
+        done = False
+        latest_losses = {}
+        while not done:
+            # A short, decaying curriculum prevents early critic noise from
+            # destroying the demonstrator warm start.
+            use_teacher = np.random.random() < max(0.05, 0.25 * (1.0 - episode / max(args.episodes, 1)))
+            action = heuristic.act(observation) if use_teacher else agent.act(observation)
+            next_observation, reward, terminated, truncated, info = environment.step(action)
+            replay.add(observation, action, reward, next_observation, terminated or truncated)
+            observation = next_observation
+            total_reward += reward
+            done = bool(terminated or truncated)
+            if len(replay) >= config.sac.batch_size:
+                for _ in range(config.sac.updates_per_step):
+                    weight = config.sac.imitation_weight * max(
+                        0.05, 1.0 - total_updates / max(config.sac.imitation_decay_steps, 1)
+                    )
+                    latest_losses = agent.update(
+                        replay,
+                        config.sac.batch_size,
+                        (demo_observations, demo_actions),
+                        weight,
+                    )
+                    total_updates += 1
+        row = {
+            "phase": "online_sac_cbf" if args.with_cbf else "online_sac",
+            "episode": episode,
+            "reward": total_reward,
+            "success": info["success"],
+            "collision": info["collision"],
+            "minimum_safety_margin_m": min(environment.plant.safety_margins),
+            "path_length_m": environment.plant.path_length(),
+            "updates": total_updates,
+        }
+        row.update(latest_losses)
+        logs.append(row)
+        print(
+            "TRAIN {:02d} reward={:8.2f} success={} collision={} min_h={:7.3f} updates={}".format(
+                episode,
+                total_reward,
+                int(info["success"]),
+                int(info["collision"]),
+                min(environment.plant.safety_margins),
+                total_updates,
+            ),
+            flush=True,
+        )
+
+    # Re-anchor the stochastic SAC actor to successful on-manifold expert
+    # states before deployment.  This is a standard demonstration-regularized
+    # SAC pattern and avoids selecting a critic-induced local optimum after a
+    # deliberately short research validation run.
+    anchored_observations = np.concatenate(
+        [synthetic_obs, np.repeat(demo_observations, 12, axis=0)]
+    )
+    anchored_actions = np.concatenate(
+        [synthetic_actions, np.repeat(demo_actions, 12, axis=0)]
+    )
+    post_bc_steps = max(600, config.sac.behavior_cloning_steps // 2)
+    post_bc_loss = agent.behavior_clone(
+        anchored_observations,
+        anchored_actions,
+        post_bc_steps,
+        seed=seed + 9,
+    )
+    print("POST_BC steps={} final_loss={:.6f}".format(post_bc_steps, post_bc_loss))
+
+    metadata = {
+        "algorithm": "Soft Actor-Critic with demonstrator warm start",
+        "filter_active_during_training": args.with_cbf,
+        "seed": seed,
+        "demonstration_episodes": config.sac.demonstration_episodes,
+        "online_episodes": args.episodes,
+        "updates": total_updates,
+        "behavior_cloning_final_loss": bc_loss,
+        "post_training_behavior_cloning_steps": post_bc_steps,
+        "post_training_behavior_cloning_loss": post_bc_loss,
+        "wall_time_s": perf_counter() - started,
+        "config": config.to_dict(),
+    }
+    agent.save(output, metadata)
+    write_csv(output.with_suffix(".csv"), logs)
+    write_json(output.with_suffix(".json"), metadata)
+
+    online = [row for row in logs if row["phase"].startswith("online")]
+    figure, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+    axes[0].plot([row["episode"] for row in online], [row["reward"] for row in online], marker="o")
+    axes[0].set(title="SAC training reward", xlabel="Episode", ylabel="Return")
+    axes[1].plot(
+        [row["episode"] for row in online],
+        [row["minimum_safety_margin_m"] for row in online],
+        marker="o",
+    )
+    axes[1].axhline(0.0, color="tab:red", linestyle="--", linewidth=1)
+    axes[1].set(title="Minimum safety margin", xlabel="Episode", ylabel="h [m]")
+    figure.tight_layout()
+    figure.savefig(output.with_suffix(".png"), dpi=180)
+    plt.close(figure)
+    print("SAVED {}".format(output), flush=True)
+
+
+if __name__ == "__main__":
+    main()

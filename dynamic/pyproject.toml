@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safe-rl-mpc-dynamic"
+version = "3.1.0"
+description = "SAC subgoals and a unified real-time-iteration MPC-HOCBF QP for dynamic crowds"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26,<3",
+  "scipy>=1.11,<2",
+  "PyYAML>=6,<7",
+  "matplotlib>=3.8,<4",
+  "pillow>=10,<13",
+  "osqp>=0.6.5,<2",
+  "torch>=2.3,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+include = ["safe_rl_mpc*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+pythonpath = ["."]

@@ -1,0 +1,48 @@
+{
+  "comparison": "A_RL_MPC_CBF minus B_RL_MPC",
+  "episodes": 5,
+  "metrics": {
+    "minimum_safety_margin_m": {
+      "A_mean": 0.1876818416753371,
+      "B_mean": 0.08655595294004569,
+      "paired_mean_difference": 0.10112588873529145,
+      "paired_median_difference": 0.0571988345097616,
+      "wilcoxon_two_sided_p": 0.0625
+    },
+    "duration_s": {
+      "A_mean": 8.34,
+      "B_mean": 8.260000000000002,
+      "paired_mean_difference": 0.07999999999999971,
+      "paired_median_difference": 0.0,
+      "wilcoxon_two_sided_p": 0.5
+    },
+    "path_length_m": {
+      "A_mean": 8.139598699005608,
+      "B_mean": 8.145272035578333,
+      "paired_mean_difference": -0.005673336572722931,
+      "paired_median_difference": 3.552713678800501e-14,
+      "wilcoxon_two_sided_p": 1.0
+    },
+    "path_efficiency_pct": {
+      "A_mean": 75.35176351409686,
+      "B_mean": 62.50810817370852,
+      "paired_mean_difference": 12.843655340388334,
+      "paired_median_difference": 0.0,
+      "wilcoxon_two_sided_p": 1.0
+    },
+    "control_effort": {
+      "A_mean": 15.207506126548562,
+      "B_mean": 15.536297930876978,
+      "paired_mean_difference": -0.32879180432841776,
+      "paired_median_difference": -5.049445849714118e-05,
+      "wilcoxon_two_sided_p": 0.3125
+    },
+    "control_smoothness": {
+      "A_mean": 0.7277932209849678,
+      "B_mean": 0.7822622457324605,
+      "paired_mean_difference": -0.05446902474749267,
+      "paired_median_difference": -3.956568406238148e-11,
+      "wilcoxon_two_sided_p": 0.625
+    }
+  }
+}
