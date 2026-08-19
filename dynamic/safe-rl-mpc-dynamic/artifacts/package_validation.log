@@ -1,3 +1,0 @@
-Archive integrity: zip test passed
-Extracted archive test: 10 passed in 0.65 s
-Excluded from archive: .venv, pytest cache, __pycache__, pip scratch, smoke-only results
