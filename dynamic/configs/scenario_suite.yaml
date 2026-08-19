@@ -3,20 +3,20 @@
 # keeps the nearest six slots for SAC when a scenario has more obstacles, but
 # the unified MPC-HOCBF QP and collision checker still use every obstacle.
 scenarios:
-  # - id: nominal_mixed
-  #   description: Original three-static, three-dynamic mixed crowd.
-  #   seed_offset: 0
-  #   overrides:
-  #     dynamic_obstacles:
-  #       count: 3
-  #       speed: 0.48
-  #       behavior: mixed
-  #       motion_uncertainty: 0.10
-  #     environment:
-  #       static_obstacles:
-  #         - [1.9, 1.12, 0.38]
-  #         - [3.25, -1.05, 0.40]
-  #         - [4.70, 1.05, 0.40]
+  - id: nominal_mixed
+    description: Original three-static, three-dynamic mixed crowd.
+    seed_offset: 0
+    overrides:
+      dynamic_obstacles:
+        count: 3
+        speed: 0.48
+        behavior: mixed
+        motion_uncertainty: 0.10
+      environment:
+        static_obstacles:
+          - [1.9, 1.12, 0.38]
+          - [3.25, -1.05, 0.40]
+          - [4.70, 1.05, 0.40]
 
   - id: static_slalom
     description: Six static obstacles arranged as a slalom with no pedestrians.
@@ -34,56 +34,56 @@ scenarios:
           - [4.35, 0.55, 0.34]
           - [5.15, -0.55, 0.34]
 
-  # - id: dense_mixed
-  #   description: Four static obstacles and six moving pedestrians in a dense corridor.
-  #   seed_offset: 2000
-  #   overrides:
-  #     dynamic_obstacles:
-  #       count: 6
-  #       radius: 0.28
-  #       speed: 0.50
-  #       behavior: mixed
-  #       motion_uncertainty: 0.12
-  #     environment:
-  #       max_control_steps: 180
-  #       static_obstacles:
-  #         - [1.35, 1.18, 0.34]
-  #         - [2.65, -1.18, 0.36]
-  #         - [3.95, 1.18, 0.36]
-  #         - [5.15, -1.18, 0.34]
+  - id: dense_mixed
+    description: Four static obstacles and six moving pedestrians in a dense corridor.
+    seed_offset: 2000
+    overrides:
+      dynamic_obstacles:
+        count: 6
+        radius: 0.28
+        speed: 0.50
+        behavior: mixed
+        motion_uncertainty: 0.12
+      environment:
+        max_control_steps: 180
+        static_obstacles:
+          - [1.35, 1.18, 0.34]
+          - [2.65, -1.18, 0.36]
+          - [3.95, 1.18, 0.36]
+          - [5.15, -1.18, 0.34]
 
-  # - id: fast_crossing
-  #   description: Five fast pedestrians repeatedly crossing the direct path.
-  #   seed_offset: 3000
-  #   overrides:
-  #     dynamic_obstacles:
-  #       count: 5
-  #       radius: 0.28
-  #       speed: 0.80
-  #       behavior: crossing
-  #       motion_uncertainty: 0.15
-  #     environment:
-  #       max_control_steps: 170
-  #       static_obstacles:
-  #         - [1.75, 1.30, 0.34]
-  #         - [3.30, -1.30, 0.36]
-  #         - [4.85, 1.30, 0.34]
+  - id: fast_crossing
+    description: Five fast pedestrians repeatedly crossing the direct path.
+    seed_offset: 3000
+    overrides:
+      dynamic_obstacles:
+        count: 5
+        radius: 0.28
+        speed: 0.80
+        behavior: crossing
+        motion_uncertainty: 0.15
+      environment:
+        max_control_steps: 170
+        static_obstacles:
+          - [1.75, 1.30, 0.34]
+          - [3.30, -1.30, 0.36]
+          - [4.85, 1.30, 0.34]
 
-  # - id: noisy_uncertain
-  #   description: Four mixed pedestrians with stronger motion uncertainty and sensing noise.
-  #   seed_offset: 4000
-  #   overrides:
-  #     dynamic_obstacles:
-  #       count: 4
-  #       radius: 0.30
-  #       speed: 0.62
-  #       behavior: mixed
-  #       motion_uncertainty: 0.22
-  #       sensing_noise_position: 0.05
-  #       sensing_noise_velocity: 0.09
-  #     environment:
-  #       max_control_steps: 180
-  #       static_obstacles:
-  #         - [1.80, 1.15, 0.38]
-  #         - [3.20, -1.10, 0.40]
-  #         - [4.70, 1.10, 0.40]
+  - id: noisy_uncertain
+    description: Four mixed pedestrians with stronger motion uncertainty and sensing noise.
+    seed_offset: 4000
+    overrides:
+      dynamic_obstacles:
+        count: 4
+        radius: 0.30
+        speed: 0.62
+        behavior: mixed
+        motion_uncertainty: 0.22
+        sensing_noise_position: 0.05
+        sensing_noise_velocity: 0.09
+      environment:
+        max_control_steps: 180
+        static_obstacles:
+          - [1.80, 1.15, 0.38]
+          - [3.20, -1.10, 0.40]
+          - [4.70, 1.10, 0.40]
