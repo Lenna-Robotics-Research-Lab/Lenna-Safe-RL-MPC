@@ -11,32 +11,38 @@ robot:
   angular_acceleration_min: -3.2
   angular_acceleration_max: 3.2
 mpc:
-  horizon: 10
+  horizon: 15
   backend: auto
-  max_iterations: 70
-  solver_tolerance: 0.0002
-  position_weight: 5.0
-  heading_weight: 0.25
-  speed_weight: 0.35
-  acceleration_weight: 0.07
-  angular_acceleration_weight: 0.05
+  max_iterations: 200
+  solver_tolerance: 0.0001
+  position_weight: 6.0
+  heading_weight: 0.8
+  speed_weight: 1.0
+  acceleration_weight: 0.05
+  angular_acceleration_weight: 0.02
   control_rate_weight: 0.10
-  terminal_weight: 25.0
+  terminal_weight: 12.0
   obstacle_slack_weight: 20000.0
-  planning_margin: 0.18
-cbf:
-  safety_margin: 0.16
-  gamma1: 2.0
-  gamma2: 2.0
-  active_distance: 2.8
-  backend: auto
-  tolerance: 0.00002
-  acceleration_weight: 1.0
-  angular_acceleration_weight: 0.25
-  obstacle_acceleration_bound: 0.16
-  predictive_guard_horizon: 1.0
-  predictive_guard_margin: 0.10
-  predictive_braking_gain: 1.35
+  planning_margin: 0.08
+  obstacle_slack_weight: 800.0
+  cbf_gamma1: 4.0
+  cbf_gamma2: 4.0
+
+# cbf:
+#   safety_margin: 0.16
+#   gamma1: 2.0
+#   gamma2: 2.0
+#   active_distance: 2.8
+#   backend: auto
+#   tolerance: 0.00002
+#   acceleration_weight: 1.0
+#   angular_acceleration_weight: 0.25
+#   obstacle_acceleration_bound: 0.16
+#   predictive_guard_horizon: 1.0
+#   predictive_guard_margin: 0.10
+#   predictive_braking_gain: 1.35
+
+
 dynamic_obstacles:
   count: 3
   radius: 0.28
