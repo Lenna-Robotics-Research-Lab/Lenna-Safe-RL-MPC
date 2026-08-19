@@ -23,40 +23,75 @@ class RobotConfig:
     angular_acceleration_max: float = 3.2
 
 
+# @dataclass
+# class MPCConfig:
+#     horizon: int = 15
+#     backend: str = "auto"
+#     max_iterations: int = 70
+#     solver_tolerance: float = 2.0e-4
+#     position_weight: float = 5.0
+#     heading_weight: float = 0.25
+#     speed_weight: float = 0.35
+#     acceleration_weight: float = 0.07
+#     angular_acceleration_weight: float = 0.05
+#     control_rate_weight: float = 0.10
+#     terminal_weight: float = 25.0
+#     obstacle_slack_weight: float = 2.0e4
+#     planning_margin: float = 0.18
+
+
+# @dataclass
+# class CBFConfig:
+#     safety_margin: float = 0.16
+#     gamma1: float = 3.2
+#     gamma2: float = 3.2
+#     active_distance: float = 2.2
+#     backend: str = "auto"
+#     tolerance: float = 2.0e-5
+#     acceleration_weight: float = 1.0
+#     angular_acceleration_weight: float = 0.25
+#     # Worst-case unmodelled obstacle acceleration projected on the
+#     # robot-obstacle line of sight [m/s^2].  It is subtracted from the
+#     # nominal h_ddot model, yielding a conservative robust HOCBF.
+#     obstacle_acceleration_bound: float = 0.16
+#     predictive_guard_horizon: float = 2.0
+#     predictive_guard_margin: float = 0.10
+#     predictive_braking_gain: float = 1.35
+
 @dataclass
 class MPCConfig:
-    horizon: int = 10
-    backend: str = "auto"
-    max_iterations: int = 70
-    solver_tolerance: float = 2.0e-4
-    position_weight: float = 5.0
-    heading_weight: float = 0.25
-    speed_weight: float = 0.35
-    acceleration_weight: float = 0.07
-    angular_acceleration_weight: float = 0.05
+    """Horizon, solver, and cost/constraint tuning for NonlinearMPC."""
+ 
+    horizon: int = 20
+    backend: str = "auto"  # "auto" (prefer CasADi, fall back to SciPy), "casadi", or "scipy"
+ 
+    solver_tolerance: float = 1.0e-4
+    max_iterations: int = 200
+ 
+    # Extra clearance added on top of robot.radius + obstacle.radius when
+    # building the safety constraint.
+    planning_margin: float = 0.05
+ 
+    # Stage-cost weights.
+    position_weight: float = 6.0
+    heading_weight: float = 0.8
+    speed_weight: float = 1.0
+    acceleration_weight: float = 0.05
+    angular_acceleration_weight: float = 0.02
     control_rate_weight: float = 0.10
-    terminal_weight: float = 25.0
-    obstacle_slack_weight: float = 2.0e4
-    planning_margin: float = 0.18
-
-
-@dataclass
-class CBFConfig:
-    safety_margin: float = 0.16
-    gamma1: float = 3.2
-    gamma2: float = 3.2
-    active_distance: float = 2.2
-    backend: str = "auto"
-    tolerance: float = 2.0e-5
-    acceleration_weight: float = 1.0
-    angular_acceleration_weight: float = 0.25
-    # Worst-case unmodelled obstacle acceleration projected on the
-    # robot-obstacle line of sight [m/s^2].  It is subtracted from the
-    # nominal h_ddot model, yielding a conservative robust HOCBF.
-    obstacle_acceleration_bound: float = 0.16
-    predictive_guard_horizon: float = 2.0
-    predictive_guard_margin: float = 0.10
-    predictive_braking_gain: float = 1.35
+    terminal_weight: float = 12.0
+ 
+    # Penalty on the HOCBF slack variables (see NonlinearMPC / _CasadiMPC).
+    # Kept large relative to the other weights so the solver only dips into
+    # the slack when the constraint would otherwise be infeasible.
+    obstacle_slack_weight: float = 800.0
+ 
+    # HOCBF class-K gains: alpha_1(r) = cbf_gamma1 * r, alpha_2(r) = cbf_gamma2 * r.
+    # Equal gains give critically-damped barrier dynamics (double pole at
+    # -gamma). Increase for a more aggressive/late response, decrease for
+    # more conservative, earlier braking around obstacles.
+    cbf_gamma1: float = 4.0
+    cbf_gamma2: float = 4.0
 
 
 @dataclass
