@@ -70,7 +70,7 @@ class CBFConfig:
 
 @dataclass
 class DynamicObstacleConfig:
-    count: int = 3
+    count: int = 5
     radius: float = 0.28
     speed: float = 0.48
     behavior: str = "mixed"  # crossing, sinusoidal, or mixed

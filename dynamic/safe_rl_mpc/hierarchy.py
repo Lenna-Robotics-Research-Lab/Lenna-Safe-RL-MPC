@@ -62,7 +62,6 @@ class HierarchicalNavigationEnv:
         self.cbf_failures = 0
         self.mpc_failures = 0
         self.mpc_total_fails = 0
-        self.cbf_total_fails = 0
         
 
     @property
