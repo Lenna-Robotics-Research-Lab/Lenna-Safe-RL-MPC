@@ -48,6 +48,12 @@ def collect_demonstrations(environment, heuristic, replay, episode_count, seed):
                 "minimum_safety_margin_m": min(environment.plant.safety_margins),
                 "path_length_m": environment.plant.path_length(),
                 "updates": 0,
+                        "mpc_failures": environment.mpc_failures,
+                "qp_solves": len(environment.mpc_times),
+                "qp_failure_rate_pct": (
+                    100.0 * environment.mpc_failures
+                    / max(len(environment.mpc_times), 1)
+                ),
             }
         )
         print(
@@ -144,6 +150,12 @@ def main():
             "minimum_safety_margin_m": min(environment.plant.safety_margins),
             "path_length_m": environment.plant.path_length(),
             "updates": total_updates,
+                    "mpc_failures": environment.mpc_failures,
+            "qp_solves": len(environment.mpc_times),
+            "qp_failure_rate_pct": (
+                100.0 * environment.mpc_failures
+                / max(len(environment.mpc_times), 1)
+            ),
         }
         row.update(latest_losses)
         logs.append(row)
@@ -158,7 +170,16 @@ def main():
             ),
             flush=True,
         )
-
+    agent.save(
+        output.with_name(output.stem + "_before_post_bc" + output.suffix),
+        {
+            "optimization_feedback": config.environment.optimization_feedback,
+            "filter_active_during_training": args.with_cbf,
+            "seed": seed,
+            "config": config.to_dict(),
+            "training_stage": "before_post_bc",
+        },
+    )
     # Re-anchor the stochastic SAC actor to successful on-manifold expert
     # states before deployment.  This is a standard demonstration-regularized
     # SAC pattern and avoids selecting a critic-induced local optimum after a
@@ -190,6 +211,13 @@ def main():
         "post_training_behavior_cloning_loss": post_bc_loss,
         "wall_time_s": perf_counter() - started,
         "config": config.to_dict(),
+        "optimization_feedback": config.environment.optimization_feedback,
+        "optimization_feedback_encoding": {
+            "unknown": -1.0,
+            "any_qp_failed": 0.0,
+            "all_qps_succeeded": 1.0,
+        },
+        "optimization_feedback_aggregation": "previous_subgoal_interval",
     }
     agent.save(output, metadata)
     write_csv(output.with_suffix(".csv"), logs)
