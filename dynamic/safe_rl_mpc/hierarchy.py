@@ -61,6 +61,9 @@ class HierarchicalNavigationEnv:
         self.interventions = 0
         self.cbf_failures = 0
         self.mpc_failures = 0
+        self.mpc_total_fails = 0
+        self.cbf_total_fails = 0
+        
 
     @property
     def observation_size(self) -> int:
@@ -111,6 +114,9 @@ class HierarchicalNavigationEnv:
             self.mpc_times.append(mpc_result.solve_time)
             if not mpc_result.success:
                 self.mpc_failures += 1
+                self.mpc_total_fails += 1
+                # print(f"MPC failure: {self.mpc_total_fails}", flush=True)
+
             # There is no downstream projection. The first input from the
             # horizon-wide QP is the input applied to the robot.
             nominal = mpc_result.control.copy()
