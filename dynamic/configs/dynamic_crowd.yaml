@@ -44,7 +44,7 @@ cbf:
   predictive_guard_margin: 0.10
   predictive_braking_gain: 1.35
 dynamic_obstacles:
-  count: 3
+  count: 5
   radius: 0.28
   speed: 0.48
   behavior: mixed
