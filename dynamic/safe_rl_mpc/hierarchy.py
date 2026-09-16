@@ -73,16 +73,6 @@ class HierarchicalNavigationEnv:
     def state(self):
         return self.plant.state
 
-    def reset(self, seed: Optional[int] = None, randomize: bool = True):
-        observation, info = self.plant.reset(seed, randomize)
-        self.mpc.reset()
-        self.subgoals, self.nominal_controls, self.applied_controls = [], [], []
-        self.cbf_values, self.cbf_residuals = [], []
-        self.mpc_times, self.cbf_times, self.hocbf_slacks = [], [], []
-        self.predicted_hocbf_residuals = []
-        self.interventions = self.cbf_failures = self.mpc_failures = 0
-        return observation, info
-    
     def _policy_observation(self, observation: np.ndarray) -> np.ndarray:
         observation = np.asarray(observation, dtype=np.float32)
 
@@ -95,6 +85,18 @@ class HierarchicalNavigationEnv:
                 np.asarray([self.optimization_status], dtype=np.float32),
             ]
         )
+
+    def reset(self, seed: Optional[int] = None, randomize: bool = True):
+        observation, info = self.plant.reset(seed, randomize)
+        self.mpc.reset()
+        self.subgoals, self.nominal_controls, self.applied_controls = [], [], []
+        self.cbf_values, self.cbf_residuals = [], []
+        self.mpc_times, self.cbf_times, self.hocbf_slacks = [], [], []
+        self.predicted_hocbf_residuals = []
+        self.interventions = self.cbf_failures = self.mpc_failures = 0
+        self.optimization_status = -1.0
+        return observation, info
+    
 
     def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
         if not self.mode.use_rl:
