@@ -67,9 +67,11 @@ class HierarchicalNavigationEnv:
 
     @property
     def observation_size(self) -> int:
-        return (self.plant.observation_size +
-                int(self.config.environment.self.optimization_status))
-
+        return (
+            self.plant.observation_size
+            + int(self.config.environment.optimization_feedback)
+        )
+        
     @property
     def state(self):
         return self.plant.state
