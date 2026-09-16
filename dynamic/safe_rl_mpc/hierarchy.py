@@ -35,6 +35,7 @@ class HierarchicalNavigationEnv:
     def __init__(self, config: SystemConfig, mode: HierarchyMode) -> None:
         self.config = config
         self.mode = mode
+        self.optimization_status = -1.0
         self.plant = DynamicNavigationEnv(
             config.robot,
             config.environment,
@@ -66,7 +67,7 @@ class HierarchicalNavigationEnv:
 
     @property
     def observation_size(self) -> int:
-        return self.plant.observation_size
+        return (self.plant.observation_size + int(self.config.environment.self.optimization_status))
 
     @property
     def state(self):
