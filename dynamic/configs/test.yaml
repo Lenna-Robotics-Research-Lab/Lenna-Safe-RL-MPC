@@ -44,7 +44,7 @@ cbf:
   predictive_guard_margin: 0.10
   predictive_braking_gain: 1.35
 dynamic_obstacles:
-  count: 10
+  count: 5
   radius: 0.28
   speed: 0.6
   behavior: mixed
@@ -88,4 +88,4 @@ sac:
   imitation_weight: 3.0
   imitation_decay_steps: 5000
   updates_per_step: 1
-  deployment_residual_weight: 0.10
+  deployment_residual_weight: 1.0
