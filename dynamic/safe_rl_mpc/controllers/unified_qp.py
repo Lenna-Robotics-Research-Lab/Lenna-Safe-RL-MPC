@@ -358,7 +358,24 @@ class UnifiedMPCQP:
                     state_lower - states[k + 1, state_index],
                     state_upper - states[k + 1, state_index],
                 )
+        collision_buffer = 1.0e-3  # 1 mm beyond physical radii
 
+        for k in range(1, horizon + 1):
+            position_sensitivity = sensitivities[k][:2, :]
+
+            for obstacle in obstacles:
+                center = obstacle.predicted_position(k * self.robot.dt)
+                relative = states[k, :2] - center
+                radius = (
+                    self.robot.radius
+                    + obstacle.radius
+                    + collision_buffer
+                )
+
+                coefficient = 2.0 * relative @ position_sensitivity
+                lower = radius**2 - float(relative @ relative)
+
+                add_row(coefficient, lower=lower, upper=np.inf)
         if self.use_hocbf:
             for k in range(horizon):
                 selector = np.zeros((2, control_dimension), dtype=np.float64)
