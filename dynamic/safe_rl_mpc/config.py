@@ -102,6 +102,7 @@ class EnvironmentConfig:
     intervention_penalty: float = 0.02
     success_reward: float = 120.0
     collision_penalty: float = 120.0
+    optimization_feedback: bool = False
 
 
 @dataclass
