@@ -95,7 +95,7 @@ class HierarchicalNavigationEnv:
         self.predicted_hocbf_residuals = []
         self.interventions = self.cbf_failures = self.mpc_failures = 0
         self.optimization_status = -1.0
-        return observation, info
+        return self._policy_observation(observation), info
     
 
     def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
