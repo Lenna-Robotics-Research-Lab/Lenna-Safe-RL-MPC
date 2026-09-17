@@ -88,4 +88,4 @@ sac:
   imitation_weight: 3.0
   imitation_decay_steps: 5000
   updates_per_step: 1
-  deployment_residual_weight: 0.10
+  deployment_residual_weight: 1.0
