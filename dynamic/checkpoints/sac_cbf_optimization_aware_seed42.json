@@ -1,0 +1,148 @@
+{
+  "algorithm": "Soft Actor-Critic with demonstrator warm start",
+  "filter_active_during_training": true,
+  "seed": 50,
+  "demonstration_episodes": 6,
+  "online_episodes": 3000,
+  "updates": 72301,
+  "behavior_cloning_final_loss": 0.14580653607845306,
+  "post_training_behavior_cloning_steps": 600,
+  "post_training_behavior_cloning_loss": 0.13142016530036926,
+  "wall_time_s": 10151.291833862,
+  "config": {
+    "seed": 7,
+    "robot": {
+      "dt": 0.1,
+      "radius": 0.25,
+      "v_min": 0.0,
+      "v_max": 1.05,
+      "omega_min": -1.8,
+      "omega_max": 1.8,
+      "acceleration_min": -2.8,
+      "acceleration_max": 1.6,
+      "angular_acceleration_min": -3.2,
+      "angular_acceleration_max": 3.2
+    },
+    "mpc": {
+      "horizon": 15,
+      "backend": "auto",
+      "max_iterations": 8000,
+      "solver_tolerance": 0.0002,
+      "position_weight": 5.0,
+      "heading_weight": 0.25,
+      "speed_weight": 0.35,
+      "acceleration_weight": 0.07,
+      "angular_acceleration_weight": 0.05,
+      "control_rate_weight": 0.1,
+      "terminal_weight": 25.0,
+      "obstacle_slack_weight": 25000.0,
+      "planning_margin": 0.06,
+      "cbf_gamma1": 3.2,
+      "cbf_gamma2": 3.2,
+      "trust_region_acceleration": 3.0,
+      "trust_region_angular_acceleration": 3.2,
+      "qp_regularization": 1e-06,
+      "slack_tolerance": 0.0001
+    },
+    "cbf": {
+      "safety_margin": 0.06,
+      "gamma1": 2.0,
+      "gamma2": 2.0,
+      "active_distance": 2.8,
+      "backend": "auto",
+      "tolerance": 2e-05,
+      "acceleration_weight": 1.0,
+      "angular_acceleration_weight": 0.25,
+      "obstacle_acceleration_bound": 0.16,
+      "predictive_guard_horizon": 1.0,
+      "predictive_guard_margin": 0.1,
+      "predictive_braking_gain": 1.35
+    },
+    "dynamic_obstacles": {
+      "count": 5,
+      "radius": 0.28,
+      "speed": 0.6,
+      "behavior": "mixed",
+      "motion_uncertainty": 0.1,
+      "sensing_noise_position": 0.015,
+      "sensing_noise_velocity": 0.025
+    },
+    "environment": {
+      "start": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "goal": [
+        6.0,
+        0.0
+      ],
+      "goal_tolerance": 0.3,
+      "world_bounds": [
+        -0.7,
+        6.7,
+        -2.5,
+        2.5
+      ],
+      "max_control_steps": 140,
+      "subgoal_hold_steps": 4,
+      "max_subgoal_distance": 1.35,
+      "sensor_range": 4.5,
+      "static_obstacles": [
+        [
+          1.9,
+          1.12,
+          0.38
+        ],
+        [
+          3.25,
+          -1.05,
+          0.4
+        ],
+        [
+          4.7,
+          1.05,
+          0.4
+        ]
+      ],
+      "progress_reward": 10.0,
+      "step_penalty": 0.07,
+      "control_penalty": 0.012,
+      "intervention_penalty": 0.02,
+      "success_reward": 120.0,
+      "collision_penalty": 120.0,
+      "optimization_feedback": true
+    },
+    "sac": {
+      "hidden_sizes": [
+        192,
+        192
+      ],
+      "replay_capacity": 120000,
+      "batch_size": 64,
+      "discount": 0.99,
+      "target_smoothing": 0.005,
+      "actor_learning_rate": 0.0003,
+      "critic_learning_rate": 0.0003,
+      "alpha_learning_rate": 0.0003,
+      "target_entropy": -2.0,
+      "reward_scale": 0.1,
+      "behavior_cloning_steps": 1000,
+      "demonstration_episodes": 6,
+      "online_imitation_steps": 80,
+      "imitation_weight": 3.0,
+      "imitation_decay_steps": 5000,
+      "updates_per_step": 1,
+      "deployment_residual_weight": 1.0
+    }
+  },
+  "optimization_feedback": true,
+  "optimization_feedback_encoding": {
+    "unknown": -1.0,
+    "any_qp_failed": 0.0,
+    "all_qps_succeeded": 1.0
+  },
+  "optimization_feedback_aggregation": "previous_subgoal_interval"
+}
