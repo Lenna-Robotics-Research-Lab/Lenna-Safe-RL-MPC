@@ -22,7 +22,7 @@ mpc:
   angular_acceleration_weight: 0.05
   control_rate_weight: 0.10
   terminal_weight: 25.0
-  obstacle_slack_weight: 20000.0
+  obstacle_slack_weight: 25000.0
   planning_margin: 0.06
   cbf_gamma1: 3.2
   cbf_gamma2: 3.2
@@ -70,6 +70,7 @@ environment:
   intervention_penalty: 0.02
   success_reward: 120.0
   collision_penalty: 120.0
+  optimization_feedback: true
 sac:
   hidden_sizes: [192, 192]
   replay_capacity: 120000

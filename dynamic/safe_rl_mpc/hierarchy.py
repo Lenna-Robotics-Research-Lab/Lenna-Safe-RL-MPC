@@ -35,6 +35,7 @@ class HierarchicalNavigationEnv:
     def __init__(self, config: SystemConfig, mode: HierarchyMode) -> None:
         self.config = config
         self.mode = mode
+        self.optimization_status = -1.0
         self.plant = DynamicNavigationEnv(
             config.robot,
             config.environment,
@@ -66,11 +67,27 @@ class HierarchicalNavigationEnv:
 
     @property
     def observation_size(self) -> int:
-        return self.plant.observation_size
-
+        return (
+            self.plant.observation_size
+            + int(self.config.environment.optimization_feedback)
+        )
+        
     @property
     def state(self):
         return self.plant.state
+
+    def _policy_observation(self, observation: np.ndarray) -> np.ndarray:
+        observation = np.asarray(observation, dtype=np.float32)
+
+        if not self.config.environment.optimization_feedback:
+            return observation.copy()
+
+        return np.concatenate(
+            [
+                observation,
+                np.asarray([self.optimization_status], dtype=np.float32),
+            ]
+        )
 
     def reset(self, seed: Optional[int] = None, randomize: bool = True):
         observation, info = self.plant.reset(seed, randomize)
@@ -80,7 +97,9 @@ class HierarchicalNavigationEnv:
         self.mpc_times, self.cbf_times, self.hocbf_slacks = [], [], []
         self.predicted_hocbf_residuals = []
         self.interventions = self.cbf_failures = self.mpc_failures = 0
-        return observation, info
+        self.optimization_status = -1.0
+        return self._policy_observation(observation), info
+    
 
     def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
         if not self.mode.use_rl:
@@ -106,9 +125,13 @@ class HierarchicalNavigationEnv:
         terminated = truncated = False
         info: Dict[str, float] = {}
         predicted = None
+        interval_qp_failures = 0
+        interval_qp_solves = 0
         for _ in range(self.config.environment.subgoal_hold_steps):
             perceived = self.plant.perceived_obstacles()
             mpc_result = self.mpc.solve(self.state, subgoal, perceived)
+            interval_qp_solves += 1
+            interval_qp_failures += int(not mpc_result.success)
             predicted = mpc_result.predicted_states
             self.mpc_times.append(mpc_result.solve_time)
             if not mpc_result.success:
@@ -138,6 +161,10 @@ class HierarchicalNavigationEnv:
                 self.plant.render(render_axis, subgoal, predicted)
             if terminated or truncated:
                 break
+        if interval_qp_solves == 0:
+            self.optimization_status = -1.0
+        else:
+            self.optimization_status = float(interval_qp_failures == 0)
         info = dict(info)
         info.update(
             {
@@ -153,6 +180,20 @@ class HierarchicalNavigationEnv:
                 "max_hocbf_slack": float(np.max(self.hocbf_slacks))
                 if self.hocbf_slacks
                 else 0.0,
+                "optimization_status": self.optimization_status,
+                "interval_qp_failures": float(interval_qp_failures),
+                "interval_qp_solves": float(interval_qp_solves),
+                "interval_qp_failure_fraction": (
+                    interval_qp_failures / interval_qp_solves
+                    if interval_qp_solves
+                    else 0.0
+                ),
             }
         )
-        return observation, float(total_reward), terminated, truncated, info
+        return (
+            self._policy_observation(observation),
+            float(total_reward),
+            terminated,
+            truncated,
+            info,
+        )

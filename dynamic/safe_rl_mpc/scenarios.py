@@ -91,7 +91,7 @@ def load_scenario_suite(path: str | Path) -> List[ScenarioDefinition]:
     return definitions
 
 
-def adapt_policy_observation(
+def _adapt_policy_observation(
     observation: np.ndarray,
     target_size: int,
     prefix_size: int = 4,
@@ -130,3 +130,54 @@ def adapt_policy_observation(
         start = prefix_size + slot * obstacle_slot_size
         result[start : start + obstacle_slot_size] = far_slot
     return result
+
+def adapt_policy_observation(
+    observation: np.ndarray,
+    target_size: int,
+    prefix_size: int = 4,
+    obstacle_slot_size: int = 6,
+) -> np.ndarray:
+    """Adapt obstacle slots while preserving optimization feedback."""
+
+    def has_feedback(size: int) -> bool:
+        remaining = size - prefix_size
+        if remaining < 0:
+            raise ValueError("Observation is shorter than its fixed prefix")
+
+        remainder = remaining % obstacle_slot_size
+
+        if remainder == 0:
+            return False
+        if remainder == 1:
+            return True
+
+        raise ValueError(
+            "Expected observation size 4 + 6*N or 5 + 6*N"
+        )
+
+    values = np.asarray(observation, dtype=np.float32).reshape(-1)
+
+    source_has_feedback = has_feedback(len(values))
+    target_has_feedback = has_feedback(target_size)
+
+    if target_has_feedback and not source_has_feedback:
+        raise ValueError(
+            "This checkpoint requires optimization feedback. "
+            "Enable environment.optimization_feedback."
+        )
+
+    # Remove only the status feature before adapting obstacle slots.
+    source_base = values[:-1] if source_has_feedback else values
+    target_base_size = target_size - int(target_has_feedback)
+
+    result = _adapt_policy_observation(
+        source_base,
+        target_base_size,
+        prefix_size,
+        obstacle_slot_size,
+    )
+
+    if target_has_feedback:
+        result = np.concatenate([result, values[-1:]])
+
+    return result.astype(np.float32, copy=False)

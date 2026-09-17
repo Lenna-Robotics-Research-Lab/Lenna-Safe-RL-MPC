@@ -62,6 +62,14 @@ class HeuristicSubgoalPolicy:
 
     def synthetic_dataset(self, count: int, observation_size: int, rng):
         observations = np.zeros((count, observation_size), dtype=np.float32)
+        base_size = 4 + 6 * self.obstacle_count
+
+        if observation_size == base_size + 1:
+            # Synthetic examples have no actual controller history.
+            observations[:, -1] = -1.0
+        elif observation_size != base_size:
+            raise ValueError("Unexpected synthetic observation size")
+        
         targets = np.zeros((count, 2), dtype=np.float32)
         for row in range(count):
             angle = rng.uniform(-np.pi, np.pi)
