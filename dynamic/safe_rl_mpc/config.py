@@ -77,7 +77,9 @@ class DynamicObstacleConfig:
     motion_uncertainty: float = 0.10
     sensing_noise_position: float = 0.0
     sensing_noise_velocity: float = 0.0
-
+    # None uses the original obstacle generator.
+    # A list specifies the moving obstacles for one generated scene.
+    trajectories: List[Dict[str, Any]] | None = None
 
 @dataclass
 class EnvironmentConfig:
