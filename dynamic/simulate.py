@@ -362,7 +362,7 @@ def main() -> None:
             "policy_checkpoint": str(args.policy) if args.policy else None,
             "policy_observation_size": policy_observation_size,
             "policy_obstacle_slots": (
-                (policy_observation_size - 4) // 6 if policy_observation_size is not None else None
+                (policy_observation_size - 4) // 7 if policy_observation_size is not None else None
             ),
             "checkpoint_metadata": checkpoint_metadata,
             "scenario_definitions": scenario_documents,
