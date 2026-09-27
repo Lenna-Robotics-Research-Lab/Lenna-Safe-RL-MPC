@@ -13,6 +13,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+import json
+from copy import deepcopy
+
+from safe_rl_mpc.episode_generation import (
+    GENERATOR_VERSION,
+    scheduled_episode_config,
+)
+
 from safe_rl_mpc.config import load_config
 from safe_rl_mpc.experiments import seed_everything
 from safe_rl_mpc.hierarchy import ABLATION_MODES, HierarchicalNavigationEnv
@@ -22,17 +30,27 @@ from safe_rl_mpc.rl.sac import SACAgent
 from safe_rl_mpc.utils.io import write_csv, write_json
 
 
-def collect_demonstrations(environment, heuristic, replay, episode_count, seed):
+def collect_demonstrations(make_episode, heuristic, replay, episode_count):
     observations, actions = [], []
     rows = []
     for episode in range(episode_count):
-        observation, _ = environment.reset(seed=seed + episode, randomize=True)
+        # observation, _ = environment.reset(seed=seed + episode, randomize=True)
+        environment, observation, scene_info = make_episode(
+            "demonstration", episode
+        )
         total_reward = 0.0
         done = False
         while not done:
             action = heuristic.act(observation)
             next_observation, reward, terminated, truncated, info = environment.step(action)
-            replay.add(observation, action, reward, next_observation, terminated or truncated)
+            # replay.add(observation, action, reward, next_observation, terminated or truncated)
+            replay.add(
+                observation,
+                action,
+                reward,
+                next_observation,
+                terminated,
+            )
             observations.append(observation.copy())
             actions.append(action.copy())
             observation = next_observation
@@ -40,6 +58,7 @@ def collect_demonstrations(environment, heuristic, replay, episode_count, seed):
             done = bool(terminated or truncated)
         rows.append(
             {
+                **scene_info,
                 "phase": "demonstration",
                 "episode": episode,
                 "reward": total_reward,
@@ -77,34 +96,175 @@ def main():
     parser.add_argument("--with-cbf", action="store_true", help="activate CBF during data collection")
     parser.add_argument("--output", required=True)
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--random-scenes",
+        action="store_true",
+        help="Generate a new seeded scene for each episode",
+    )
+    parser.add_argument(
+        "--scene-seed",
+        type=int,
+        default=None,
+        help="Root seed for scene generation; defaults to --seed",
+    )
+    parser.add_argument(
+        "--demo-episodes",
+        type=int,
+        default=None,
+        help="Override the number of demonstration episodes",
+    )
+    parser.add_argument(
+        "--optimization-feedback",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Override feedback with --optimization-feedback "
+             "or --no-optimization-feedback",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
     seed = config.seed if args.seed is None else args.seed
+    scene_root = seed if args.scene_seed is None else args.scene_seed
+
+    if seed < 0 or scene_root < 0:
+        raise ValueError("Seeds must be non-negative")
+    if args.episodes < 1:
+        raise ValueError("--episodes must be at least 1")
+
+    config.seed = seed
+
+    if args.optimization_feedback is not None:
+        config.environment.optimization_feedback = (
+            args.optimization_feedback
+        )
+
+    if args.demo_episodes is not None:
+        config.sac.demonstration_episodes = args.demo_episodes
+
+    if config.sac.demonstration_episodes < 1:
+        raise ValueError("At least one demonstration episode is required")
+
     seed_everything(seed)
     mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
-    environment = HierarchicalNavigationEnv(config, mode)
-    # heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
-    heuristic = HeuristicSubgoalPolicy(
-        environment.config.environment.policy_obstacle_capacity
+
+    capacity = config.environment.policy_obstacle_capacity
+    observation_size = (
+        4 + 7 * capacity
+        + int(config.environment.optimization_feedback)
     )
-    agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
+
+    heuristic = HeuristicSubgoalPolicy(capacity)
+    agent = SACAgent(observation_size, 2, config.sac, args.device)
     replay = ReplayBuffer(
-        environment.observation_size, 2, config.sac.replay_capacity, seed
+        observation_size, 2, config.sac.replay_capacity, seed
     )
+
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path = output.with_suffix(".scenes.jsonl")
+
+    # Require a new output name so records from different runs cannot mix.
+    if output.exists() or manifest_path.exists():
+        raise FileExistsError(
+            f"Output or scene manifest already exists for {output}. "
+            "Choose a new output filename."
+        )
+
+    manifest_path.touch(exist_ok=False)
     started = perf_counter()
 
+    def make_episode(phase, episode):
+        if args.random_scenes:
+            episode_config, scene_info = scheduled_episode_config(
+                config, scene_root, phase, episode
+            )
+            episode_seed = scene_info["scene_seed"]
+        else:
+            # Retain the original scene-generation option.
+            episode_config = deepcopy(config)
+            offset = 100 if phase == "demonstration" else 1000
+            episode_seed = seed + offset + episode
+
+            scene_info = {
+                "generator_version": "legacy",
+                "scene_seed": int(episode_seed),
+                "family": "configured",
+                "static_count": len(
+                    episode_config.environment.static_obstacles
+                ),
+                "dynamic_count": episode_config.dynamic_obstacles.count,
+            }
+
+        environment = HierarchicalNavigationEnv(episode_config, mode)
+        observation, _ = environment.reset(
+            seed=episode_seed,
+            randomize=True,
+        )
+
+        if observation.shape != (observation_size,):
+            raise ValueError(
+                f"Unexpected observation shape: {observation.shape}"
+            )
+
+        # Save before running the episode, including its exact trajectories.
+        record = {
+            "phase": phase,
+            "episode": int(episode),
+            "scene": scene_info,
+            "config": episode_config.to_dict(),
+        }
+        with manifest_path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, allow_nan=False) + "\n")
+
+        print(
+            f"SCENE phase={phase} episode={episode} "
+            f"family={scene_info['family']} "
+            f"static={scene_info['static_count']} "
+            f"dynamic={scene_info['dynamic_count']} "
+            f"seed={episode_seed}",
+            flush=True,
+        )
+
+        return environment, observation, scene_info
+
     demo_observations, demo_actions, logs = collect_demonstrations(
-        environment,
+        make_episode,
         heuristic,
         replay,
         config.sac.demonstration_episodes,
-        seed + 100,
     )
+    
+    # config = load_config(args.config)
+    # seed = config.seed if args.seed is None else args.seed
+    # seed_everything(seed)
+    # mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
+    # environment = HierarchicalNavigationEnv(config, mode)
+    # # heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    # heuristic = HeuristicSubgoalPolicy(
+    #     environment.config.environment.policy_obstacle_capacity
+    # )
+    # agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
+    # replay = ReplayBuffer(
+    #     environment.observation_size, 2, config.sac.replay_capacity, seed
+    # )
+    # output = Path(args.output)
+    # output.parent.mkdir(parents=True, exist_ok=True)
+    # started = perf_counter()
+
+    # demo_observations, demo_actions, logs = collect_demonstrations(
+    #     environment,
+    #     heuristic,
+    #     replay,
+    #     config.sac.demonstration_episodes,
+    #     seed + 100,
+    # )
+    # synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
+    #     3500, environment.observation_size, np.random.default_rng(seed + 1)
+    # )
     synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
-        3500, environment.observation_size, np.random.default_rng(seed + 1)
+        3500,
+        observation_size,
+        np.random.default_rng(seed + 1),
     )
     bc_observations = np.concatenate([synthetic_obs, demo_observations])
     bc_actions = np.concatenate([synthetic_actions, demo_actions])
@@ -118,7 +278,10 @@ def main():
 
     total_updates = 0
     for episode in range(args.episodes):
-        observation, _ = environment.reset(seed=seed + 1000 + episode, randomize=True)
+        # observation, _ = environment.reset(seed=seed + 1000 + episode, randomize=True)
+        environment, observation, scene_info = make_episode(
+            "training", episode
+        )
         total_reward = 0.0
         done = False
         latest_losses = {}
@@ -128,7 +291,14 @@ def main():
             use_teacher = np.random.random() < max(0.05, 0.25 * (1.0 - episode / max(args.episodes, 1)))
             action = heuristic.act(observation) if use_teacher else agent.act(observation)
             next_observation, reward, terminated, truncated, info = environment.step(action)
-            replay.add(observation, action, reward, next_observation, terminated or truncated)
+            # replay.add(observation, action, reward, next_observation, terminated or truncated)
+            replay.add(
+                observation,
+                action,
+                reward,
+                next_observation,
+                terminated,
+            )
             observation = next_observation
             total_reward += reward
             done = bool(terminated or truncated)
@@ -145,6 +315,7 @@ def main():
                     )
                     total_updates += 1
         row = {
+            **scene_info,
             "phase": "online_sac_cbf" if args.with_cbf else "online_sac",
             "episode": episode,
             "reward": total_reward,
@@ -181,6 +352,13 @@ def main():
             "seed": seed,
             "config": config.to_dict(),
             "training_stage": "before_post_bc",
+            "random_scenes": args.random_scenes,
+            "scene_root": int(scene_root),
+            "scene_generator": (
+                GENERATOR_VERSION if args.random_scenes else "legacy"
+            ),
+            "scene_manifest": manifest_path.name,
+            "policy_obstacle_capacity": capacity,
         },
     )
     # Re-anchor the stochastic SAC actor to successful on-manifold expert
@@ -221,6 +399,14 @@ def main():
             "all_qps_succeeded": 1.0,
         },
         "optimization_feedback_aggregation": "previous_subgoal_interval",
+        "random_scenes": args.random_scenes,
+        "scene_root": int(scene_root),
+        "scene_generator": (
+            GENERATOR_VERSION if args.random_scenes else "legacy"
+        ),
+        "scene_manifest": manifest_path.name,
+        "policy_obstacle_capacity": capacity,
+
     }
     agent.save(output, metadata)
     write_csv(output.with_suffix(".csv"), logs)
