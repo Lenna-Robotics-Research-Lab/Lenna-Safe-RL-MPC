@@ -247,7 +247,7 @@ class DynamicNavigationEnv:
         self.obstacle_history.append(self._obstacle_positions())
         info = self._info(collision)
         info["step_distance"] = float(np.linalg.norm(self.state[:2] - previous_position))
-        return self.observation(), float(reward), terminated, truncated, info
+        return self.policy_observation(), float(reward), terminated, truncated, info
 
     def distance_to_goal(self) -> float:
         return float(np.linalg.norm(self.state[:2] - self.goal))
