@@ -250,7 +250,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/dynamic_crowd.yaml")
     parser.add_argument("--suite", default="configs/scenario_suite.yaml")
-    parser.add_argument("--mode", choices=sorted(ABLATION_MODES), default="A")
+    parser.add_argument("--mode", choices=sorted(ABLATION_MODES), default="E")
     parser.add_argument("--policy", help="SAC checkpoint; required for A, B, and E")
     parser.add_argument("--episodes", type=int, default=3)
     parser.add_argument("--seed-base", type=int, default=9000)
