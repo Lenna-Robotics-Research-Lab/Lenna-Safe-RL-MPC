@@ -23,18 +23,37 @@ class MotionObstacle:
     origin: Optional[np.ndarray] = None
     phase: float = 0.0
     speed: float = 0.0
+    direction: Optional[np.ndarray] = None
+    amplitude: float = 0.0
 
     def copy(self) -> "MotionObstacle":
         return MotionObstacle(
-            self.position.copy(),
-            self.velocity.copy(),
-            self.radius,
-            self.dynamic,
-            self.behavior,
-            None if self.origin is None else self.origin.copy(),
-            self.phase,
-            self.speed,
+            position=self.position.copy(),
+            velocity=self.velocity.copy(),
+            radius=self.radius,
+            dynamic=self.dynamic,
+            behavior=self.behavior,
+            origin=None if self.origin is None else self.origin.copy(),
+            phase=self.phase,
+            speed=self.speed,
+            direction=(
+                None if self.direction is None
+                else self.direction.copy()
+            ),
+            amplitude=self.amplitude,
         )
+        
+    # def copy(self) -> "MotionObstacle":
+    #     return MotionObstacle(
+    #         self.position.copy(),
+    #         self.velocity.copy(),
+    #         self.radius,
+    #         self.dynamic,
+    #         self.behavior,
+    #         None if self.origin is None else self.origin.copy(),
+    #         self.phase,
+    #         self.speed,
+    #     )
 
     def predicted_position(self, time_offset: float) -> np.ndarray:
         """Constant-velocity prediction used by the NMPC."""
