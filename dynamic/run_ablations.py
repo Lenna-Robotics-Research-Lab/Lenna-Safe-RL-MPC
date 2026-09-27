@@ -27,7 +27,10 @@ def load_agent(checkpoint, environment, config, device):
     agent = SACAgent(environment.observation_size, 2, config.sac, device)
     metadata = agent.load(checkpoint)
     agent.actor.eval()
-    prior = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    # prior = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    prior = HeuristicSubgoalPolicy(
+        environment.config.environment.policy_obstacle_capacity
+    )
     deployment = ResidualSACSubgoalPolicy(
         agent, prior, config.sac.deployment_residual_weight
     )

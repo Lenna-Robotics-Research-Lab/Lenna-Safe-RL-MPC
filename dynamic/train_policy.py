@@ -84,7 +84,10 @@ def main():
     seed_everything(seed)
     mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
     environment = HierarchicalNavigationEnv(config, mode)
-    heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    # heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    heuristic = HeuristicSubgoalPolicy(
+        environment.config.environment.policy_obstacle_capacity
+    )
     agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
     replay = ReplayBuffer(
         environment.observation_size, 2, config.sac.replay_capacity, seed

@@ -52,7 +52,10 @@ def load_policy(checkpoint, environment, config, device):
     # This reproduces the deployment policy used in the A/B ablation.  The
     # heuristic sees all scenario obstacles; only the learned residual is
     # resized to the checkpoint's fixed number of slots.
-    prior = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    # prior = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    prior = HeuristicSubgoalPolicy(
+        environment.config.environment.policy_obstacle_capacity
+    )
     policy = ResidualSACSubgoalPolicy(
         agent, prior, config.sac.deployment_residual_weight
     )
