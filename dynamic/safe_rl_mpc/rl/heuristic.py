@@ -6,11 +6,20 @@ import numpy as np
 
 
 class HeuristicSubgoalPolicy:
-    def __init__(self, obstacle_count: int) -> None:
-        self.obstacle_count = obstacle_count
+    def __init__(self, obstacle_capacity: int) -> None:
+        self.obstacle_capacity = int(obstacle_capacity)
+        if self.obstacle_capacity < 1:
+            raise ValueError("obstacle_capacity must be positive")
 
     def act(self, observation: np.ndarray) -> np.ndarray:
-        obs = np.asarray(observation, dtype=np.float64)
+        obs = np.asarray(observation, dtype=np.float64).reshape(-1)
+        base_size = 4 + 7 * self.obstacle_capacity
+
+        if obs.size not in (base_size, base_size + 1):
+            raise ValueError(
+                f"Expected {base_size} inputs, or {base_size + 1} "
+                f"with feedback; received {obs.size}"
+            )
         goal = obs[:2]
         goal_direction = goal / max(float(np.linalg.norm(goal)), 1.0e-6)
         # Once the goal is within roughly 0.45 m, do not let obstacles that
@@ -33,8 +42,12 @@ class HeuristicSubgoalPolicy:
             # 1.35 m waypoint range / 4.5 m sensor scale = 0.30.
             progress = np.minimum(0.30, (0.78 / 4.5) * times)
             robot_path = progress[:, None] * candidate[None, :]
-            for index in range(self.obstacle_count):
-                offset = 4 + 6 * index
+            for index in range(self.obstacle_capacity):
+                offset = 4 + 7 * index
+
+                # An unused slot represents no physical obstacle.
+                if obs[offset + 6] < 0.5:
+                    continue
                 relative = obs[offset : offset + 2]
                 clearance = float(obs[offset + 2])
                 relative_velocity = obs[offset + 3 : offset + 5]
@@ -59,32 +72,89 @@ class HeuristicSubgoalPolicy:
             candidates.append(candidate)
             scores.append(score)
         return candidates[int(np.argmax(scores))].astype(np.float32)
-
+    
     def synthetic_dataset(self, count: int, observation_size: int, rng):
-        observations = np.zeros((count, observation_size), dtype=np.float32)
-        base_size = 4 + 6 * self.obstacle_count
+        base_size = 4 + 7 * self.obstacle_capacity
+
+        if observation_size not in (base_size, base_size + 1):
+            raise ValueError("Unexpected synthetic observation size")
+
+        observations = np.zeros(
+            (count, observation_size),
+            dtype=np.float32,
+        )
+        targets = np.zeros((count, 2), dtype=np.float32)
 
         if observation_size == base_size + 1:
-            # Synthetic examples have no actual controller history.
+            # Synthetic states have no actual optimization history.
             observations[:, -1] = -1.0
-        elif observation_size != base_size:
-            raise ValueError("Unexpected synthetic observation size")
-        
-        targets = np.zeros((count, 2), dtype=np.float32)
+
         for row in range(count):
             angle = rng.uniform(-np.pi, np.pi)
             distance = rng.uniform(0.1, 1.5)
-            observations[row, :2] = distance * np.array([np.cos(angle), np.sin(angle)])
+            observations[row, :2] = distance * np.array(
+                [np.cos(angle), np.sin(angle)]
+            )
             observations[row, 2:4] = rng.uniform(-0.5, 0.5, 2)
-            for index in range(self.obstacle_count):
-                offset = 4 + 6 * index
+
+            slots = observations[row, 4:base_size].reshape(
+                self.obstacle_capacity, 7
+            )
+
+            # Include examples with different numbers of valid slots.
+            active_count = int(
+                rng.integers(0, self.obstacle_capacity + 1)
+            )
+
+            for index in range(active_count):
                 obstacle_angle = rng.uniform(-np.pi, np.pi)
                 obstacle_distance = rng.uniform(0.08, 1.0)
-                observations[row, offset : offset + 2] = obstacle_distance * np.array(
+
+                slots[index, :2] = obstacle_distance * np.array(
                     [np.cos(obstacle_angle), np.sin(obstacle_angle)]
                 )
-                observations[row, offset + 2] = rng.uniform(-0.05, 0.8)
-                observations[row, offset + 3 : offset + 5] = rng.uniform(-0.8, 0.8, 2)
-                observations[row, offset + 5] = float(index >= self.obstacle_count // 2)
+                slots[index, 2] = rng.uniform(-0.05, 0.8)
+                slots[index, 3:5] = rng.uniform(-0.8, 0.8, 2)
+                slots[index, 5] = float(rng.integers(0, 2))
+                slots[index, 6] = 1.0
+
+            # Match the nearest-first ordering of real observations.
+            if active_count:
+                active = slots[:active_count].copy()
+                order = np.argsort(
+                    np.linalg.norm(active[:, :2], axis=1)
+                )
+                slots[:active_count] = active[order]
+
             targets[row] = self.act(observations[row])
-        return observations, targets
+
+        return observations, targets    
+
+    # def synthetic_dataset(self, count: int, observation_size: int, rng):
+    #     observations = np.zeros((count, observation_size), dtype=np.float32)
+    #     base_size = 4 + 6 * self.obstacle_count
+
+    #     if observation_size == base_size + 1:
+    #         # Synthetic examples have no actual controller history.
+    #         observations[:, -1] = -1.0
+    #     elif observation_size != base_size:
+    #         raise ValueError("Unexpected synthetic observation size")
+        
+    #     targets = np.zeros((count, 2), dtype=np.float32)
+    #     for row in range(count):
+    #         angle = rng.uniform(-np.pi, np.pi)
+    #         distance = rng.uniform(0.1, 1.5)
+    #         observations[row, :2] = distance * np.array([np.cos(angle), np.sin(angle)])
+    #         observations[row, 2:4] = rng.uniform(-0.5, 0.5, 2)
+    #         for index in range(self.obstacle_count):
+    #             offset = 4 + 6 * index
+    #             obstacle_angle = rng.uniform(-np.pi, np.pi)
+    #             obstacle_distance = rng.uniform(0.08, 1.0)
+    #             observations[row, offset : offset + 2] = obstacle_distance * np.array(
+    #                 [np.cos(obstacle_angle), np.sin(obstacle_angle)]
+    #             )
+    #             observations[row, offset + 2] = rng.uniform(-0.05, 0.8)
+    #             observations[row, offset + 3 : offset + 5] = rng.uniform(-0.8, 0.8, 2)
+    #             observations[row, offset + 5] = float(index >= self.obstacle_count // 2)
+    #         targets[row] = self.act(observations[row])
+    #     return observations, targets
