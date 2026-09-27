@@ -65,10 +65,17 @@ class HierarchicalNavigationEnv:
         self.mpc_total_fails = 0
         
 
+    # @property
+    # def observation_size(self) -> int:
+    #     return (
+    #         self.plant.observation_size
+    #         + int(self.config.environment.optimization_feedback)
+    #     )
+
     @property
     def observation_size(self) -> int:
         return (
-            self.plant.observation_size
+            self.plant.policy_observation_size
             + int(self.config.environment.optimization_feedback)
         )
         

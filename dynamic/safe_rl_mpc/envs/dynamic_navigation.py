@@ -100,7 +100,7 @@ class DynamicNavigationEnv:
         self.controls = []
         self.safety_margins = [self.minimum_safety_margin()]
         self.obstacle_history = [self._obstacle_positions()]
-        return self.observation(), self._info(False)
+        return self.policy_observation(), self._info(False)
 
     def all_obstacles(self) -> List[MotionObstacle]:
         return [item.copy() for item in self.static_obstacles + self.dynamic_obstacles]
