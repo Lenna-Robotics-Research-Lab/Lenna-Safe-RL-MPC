@@ -319,3 +319,45 @@ def sample_episode_config(base, scene_seed, family):
         f"Could not generate a valid {family} scene for seed {scene_seed}. "
         "Inspect sampling constraints instead of silently skipping the seed."
     )
+    
+def scheduled_episode_config(base, scene_root, phase, episode):
+    """Choose a reproducible family and scene for one episode.
+
+    Each block of five episodes contains every family once.
+    Demonstration, training, validation, and test streams are separate.
+    """
+    phase_ids = {
+        "demonstration": 0,
+        "training": 1,
+        "validation": 2,
+        "test": 3,
+    }
+
+    if phase not in phase_ids:
+        raise ValueError(f"Unknown phase: {phase}")
+    if scene_root < 0 or episode < 0:
+        raise ValueError("Seeds and episode indices must be non-negative")
+
+    phase_id = phase_ids[phase]
+    families = tuple(FAMILIES)
+    block, position = divmod(episode, len(families))
+
+    # Family order depends on the block, not on policy behavior.
+    order_rng = np.random.default_rng(
+        np.random.SeedSequence([scene_root, phase_id, block, 0])
+    )
+    order = order_rng.permutation(len(families))
+    family = families[int(order[position])]
+
+    # Each episode gets its own independently derived scene seed.
+    scene_seed = int(
+        np.random.SeedSequence(
+            [scene_root, phase_id, episode, 1]
+        ).generate_state(1, dtype=np.uint64)[0]
+    )
+
+    config, metadata = sample_episode_config(
+        base, scene_seed, family
+    )
+    metadata["scene_root"] = int(scene_root)
+    return config, metadata
