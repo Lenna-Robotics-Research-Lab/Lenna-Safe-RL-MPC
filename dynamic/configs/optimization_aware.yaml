@@ -71,6 +71,7 @@ environment:
   success_reward: 120.0
   collision_penalty: 120.0
   optimization_feedback: true
+  policy_obstacle_capacity: 12
 sac:
   hidden_sizes: [192, 192]
   replay_capacity: 120000
