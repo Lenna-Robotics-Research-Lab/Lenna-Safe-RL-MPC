@@ -149,6 +149,66 @@ class DynamicNavigationEnv:
                 ]
             )
         return np.clip(np.asarray(features, dtype=np.float32), -2.5, 2.5)
+    
+    @property
+    def policy_observation_size(self) -> int:
+        """Four robot/goal features and seven features per obstacle slot."""
+        return 4 + 7 * self.config.policy_obstacle_capacity
+
+    def policy_observation(
+        self,
+        obstacles: Optional[Sequence[MotionObstacle]] = None,
+    ) -> np.ndarray:
+        """Fixed-capacity observation with an explicit validity flag.
+
+        Slot format:
+        [relative_x, relative_y, clearance,
+         relative_vx, relative_vy, dynamic, valid]
+
+        Real obstacles have valid=1.
+        Unused slots contain only zeros.
+        Optimization feedback is appended later by the hierarchy.
+        """
+        capacity = self.config.policy_obstacle_capacity
+
+        if not isinstance(capacity, int) or capacity < 1:
+            raise ValueError(
+                "policy_obstacle_capacity must be a positive integer"
+            )
+
+        # Obtain one set of perceived obstacles for this observation.
+        perceived = (
+            self.perceived_obstacles()
+            if obstacles is None
+            else list(obstacles)
+        )
+
+        if len(perceived) > capacity:
+            raise ValueError(
+                f"Scene contains {len(perceived)} obstacles, "
+                f"but policy capacity is {capacity}. "
+                "Increase policy_obstacle_capacity or reduce the scene count."
+            )
+
+        # Reuse the existing normalization and nearest-first ordering.
+        # Passing the list prevents another perception-noise sample.
+        original = self.observation(obstacles=perceived)
+
+        result = np.zeros(
+            self.policy_observation_size,
+            dtype=np.float32,
+        )
+        result[:4] = original[:4]
+
+        count = len(perceived)
+        if count:
+            original_slots = original[4:].reshape(count, 6)
+            padded_slots = result[4:].reshape(capacity, 7)
+
+            padded_slots[:count, :6] = original_slots
+            padded_slots[:count, 6] = 1.0
+
+        return result
 
     def step(self, control: Iterable[float]):
         lower = np.array([self.robot.acceleration_min, self.robot.angular_acceleration_min])
