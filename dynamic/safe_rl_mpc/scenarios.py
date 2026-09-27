@@ -1,12 +1,7 @@
-"""Scenario-suite loading and fixed-size policy observation adaptation.
+"""Scenario loading and padded policy-observation validation.
 
-The low-level unified MPC-HOCBF controller is constructed for the actual
-number of obstacles in each scenario.  A saved SAC policy, however, has a
-fixed observation dimension.  ``adapt_policy_observation`` therefore keeps
-the nearest obstacle slots (the environment already sorts them by distance)
-and pads missing slots with a far-away, stationary obstacle representation.
-Only the learned policy input is adapted; the heuristic prior, MPC, collision
-checker, and HOCBF constraints still receive the complete scenario.
+Policies use fixed-capacity seven-feature obstacle slots with validity flags.
+The controller and collision checker receive only real obstacles.
 """
 
 from __future__ import annotations
@@ -90,94 +85,138 @@ def load_scenario_suite(path: str | Path) -> List[ScenarioDefinition]:
         )
     return definitions
 
-
-def _adapt_policy_observation(
-    observation: np.ndarray,
-    target_size: int,
-    prefix_size: int = 4,
-    obstacle_slot_size: int = 6,
-) -> np.ndarray:
-    """Resize the obstacle-slot portion of an observation for a saved actor.
-
-    The first four entries (goal and robot motion) are always retained.  When
-    too many obstacles are present, the nearest slots are kept because
-    ``DynamicNavigationEnv.observation`` already orders them by distance.
-    Missing slots are represented as stationary obstacles outside the normal
-    sensor range.  This adapter is an evaluation convenience, not a substitute
-    for training with the intended maximum crowd density.
-    """
-
-    values = np.asarray(observation, dtype=np.float32).reshape(-1)
-    if target_size < prefix_size or (target_size - prefix_size) % obstacle_slot_size:
-        raise ValueError("target_size is incompatible with the obstacle-slot observation format")
-    if len(values) < prefix_size or (len(values) - prefix_size) % obstacle_slot_size:
-        raise ValueError("observation is incompatible with the obstacle-slot format")
-    if len(values) == target_size:
-        return values.copy()
-
-    target_slots = (target_size - prefix_size) // obstacle_slot_size
-    current_slots = (len(values) - prefix_size) // obstacle_slot_size
-    result = np.empty(target_size, dtype=np.float32)
-    result[:prefix_size] = values[:prefix_size]
-    keep = min(current_slots, target_slots)
-    kept_values = keep * obstacle_slot_size
-    result[prefix_size : prefix_size + kept_values] = values[
-        prefix_size : prefix_size + kept_values
-    ]
-    # [relative x, relative y, clearance, relative vx, relative vy, dynamic]
-    far_slot = np.asarray([2.5, 2.5, 2.5, 0.0, 0.0, 0.0], dtype=np.float32)
-    for slot in range(keep, target_slots):
-        start = prefix_size + slot * obstacle_slot_size
-        result[start : start + obstacle_slot_size] = far_slot
-    return result
-
 def adapt_policy_observation(
     observation: np.ndarray,
     target_size: int,
-    prefix_size: int = 4,
-    obstacle_slot_size: int = 6,
 ) -> np.ndarray:
-    """Adapt obstacle slots while preserving optimization feedback."""
+    """Adapt optional feedback for the padded seven-feature format.
 
-    def has_feedback(size: int) -> bool:
-        remaining = size - prefix_size
-        if remaining < 0:
-            raise ValueError("Observation is shorter than its fixed prefix")
+    Environment and checkpoint must use the same obstacle capacity.
+    Actual obstacle counts may differ because unused slots are padded.
+    """
 
-        remainder = remaining % obstacle_slot_size
+    def split_size(size: int):
+        remaining = size - 4
+        if remaining < 7:
+            raise ValueError("Observation must have at least one slot")
 
-        if remainder == 0:
-            return False
-        if remainder == 1:
-            return True
+        capacity, remainder = divmod(remaining, 7)
+        if remainder not in (0, 1):
+            raise ValueError(
+                "Expected observation size 4 + 7*N or 5 + 7*N"
+            )
 
-        raise ValueError(
-            "Expected observation size 4 + 6*N or 5 + 6*N"
-        )
+        return capacity, bool(remainder)
 
     values = np.asarray(observation, dtype=np.float32).reshape(-1)
 
-    source_has_feedback = has_feedback(len(values))
-    target_has_feedback = has_feedback(target_size)
+    source_capacity, source_feedback = split_size(values.size)
+    target_capacity, target_feedback = split_size(int(target_size))
 
-    if target_has_feedback and not source_has_feedback:
+    if source_capacity != target_capacity:
+        raise ValueError(
+            f"Environment capacity is {source_capacity}, "
+            f"but checkpoint capacity is {target_capacity}. "
+            "Use the checkpoint's policy_obstacle_capacity."
+        )
+
+    if target_feedback and not source_feedback:
         raise ValueError(
             "This checkpoint requires optimization feedback. "
             "Enable environment.optimization_feedback."
         )
 
-    # Remove only the status feature before adapting obstacle slots.
-    source_base = values[:-1] if source_has_feedback else values
-    target_base_size = target_size - int(target_has_feedback)
+    if source_feedback and not target_feedback:
+        return values[:-1].copy()
 
-    result = _adapt_policy_observation(
-        source_base,
-        target_base_size,
-        prefix_size,
-        obstacle_slot_size,
-    )
+    return values.copy()
+# def _adapt_policy_observation(
+#     observation: np.ndarray,
+#     target_size: int,
+#     prefix_size: int = 4,
+#     obstacle_slot_size: int = 6,
+# ) -> np.ndarray:
+#     """Resize the obstacle-slot portion of an observation for a saved actor.
 
-    if target_has_feedback:
-        result = np.concatenate([result, values[-1:]])
+#     The first four entries (goal and robot motion) are always retained.  When
+#     too many obstacles are present, the nearest slots are kept because
+#     ``DynamicNavigationEnv.observation`` already orders them by distance.
+#     Missing slots are represented as stationary obstacles outside the normal
+#     sensor range.  This adapter is an evaluation convenience, not a substitute
+#     for training with the intended maximum crowd density.
+#     """
 
-    return result.astype(np.float32, copy=False)
+#     values = np.asarray(observation, dtype=np.float32).reshape(-1)
+#     if target_size < prefix_size or (target_size - prefix_size) % obstacle_slot_size:
+#         raise ValueError("target_size is incompatible with the obstacle-slot observation format")
+#     if len(values) < prefix_size or (len(values) - prefix_size) % obstacle_slot_size:
+#         raise ValueError("observation is incompatible with the obstacle-slot format")
+#     if len(values) == target_size:
+#         return values.copy()
+
+#     target_slots = (target_size - prefix_size) // obstacle_slot_size
+#     current_slots = (len(values) - prefix_size) // obstacle_slot_size
+#     result = np.empty(target_size, dtype=np.float32)
+#     result[:prefix_size] = values[:prefix_size]
+#     keep = min(current_slots, target_slots)
+#     kept_values = keep * obstacle_slot_size
+#     result[prefix_size : prefix_size + kept_values] = values[
+#         prefix_size : prefix_size + kept_values
+#     ]
+#     # [relative x, relative y, clearance, relative vx, relative vy, dynamic]
+#     far_slot = np.asarray([2.5, 2.5, 2.5, 0.0, 0.0, 0.0], dtype=np.float32)
+#     for slot in range(keep, target_slots):
+#         start = prefix_size + slot * obstacle_slot_size
+#         result[start : start + obstacle_slot_size] = far_slot
+#     return result
+
+# def adapt_policy_observation(
+#     observation: np.ndarray,
+#     target_size: int,
+#     prefix_size: int = 4,
+#     obstacle_slot_size: int = 6,
+# ) -> np.ndarray:
+#     """Adapt obstacle slots while preserving optimization feedback."""
+
+#     def has_feedback(size: int) -> bool:
+#         remaining = size - prefix_size
+#         if remaining < 0:
+#             raise ValueError("Observation is shorter than its fixed prefix")
+
+#         remainder = remaining % obstacle_slot_size
+
+#         if remainder == 0:
+#             return False
+#         if remainder == 1:
+#             return True
+
+#         raise ValueError(
+#             "Expected observation size 4 + 6*N or 5 + 6*N"
+#         )
+
+#     values = np.asarray(observation, dtype=np.float32).reshape(-1)
+
+#     source_has_feedback = has_feedback(len(values))
+#     target_has_feedback = has_feedback(target_size)
+
+#     if target_has_feedback and not source_has_feedback:
+#         raise ValueError(
+#             "This checkpoint requires optimization feedback. "
+#             "Enable environment.optimization_feedback."
+#         )
+
+#     # Remove only the status feature before adapting obstacle slots.
+#     source_base = values[:-1] if source_has_feedback else values
+#     target_base_size = target_size - int(target_has_feedback)
+
+#     result = _adapt_policy_observation(
+#         source_base,
+#         target_base_size,
+#         prefix_size,
+#         obstacle_slot_size,
+#     )
+
+#     if target_has_feedback:
+#         result = np.concatenate([result, values[-1:]])
+
+#     return result.astype(np.float32, copy=False)

@@ -160,6 +160,7 @@ class SACAgent:
         path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(
             {
+                "observation_format": "padded_obstacles_v1",
                 "observation_size": self.observation_size,
                 "action_size": self.action_size,
                 "actor": self.actor.state_dict(),
@@ -176,6 +177,11 @@ class SACAgent:
             checkpoint = torch.load(path, map_location=self.device, weights_only=False)
         except TypeError:
             checkpoint = torch.load(path, map_location=self.device)
+        if checkpoint.get("observation_format") != "padded_obstacles_v1":
+            raise ValueError(
+                "This checkpoint uses an older or unknown observation "
+                "format. Train a new checkpoint for padded obstacle slots."
+            )        
         if checkpoint["observation_size"] != self.observation_size:
             raise ValueError("checkpoint observation size mismatch")
         self.actor.load_state_dict(checkpoint["actor"])
