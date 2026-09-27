@@ -107,7 +107,7 @@ class DynamicNavigationEnv:
         if seed is not None:
             self._rng = np.random.default_rng(seed)
         self.state = np.asarray(self.config.start, dtype=np.float64).copy()
-        if randomize:
+        if randomize and self.dynamic_config.trajectories is None:
             self.state[1] += self._rng.uniform(-0.10, 0.10)
             self.state[2] += self._rng.uniform(-0.07, 0.07)
         self.dynamic_obstacles = self._spawn_dynamic_obstacles()
@@ -298,6 +298,50 @@ class DynamicNavigationEnv:
         return bool(xmin <= self.state[0] <= xmax and ymin <= self.state[1] <= ymax)
 
     def _spawn_dynamic_obstacles(self) -> List[MotionObstacle]:
+        specifications = self.dynamic_config.trajectories
+
+        if specifications is not None:
+            if len(specifications) != self.dynamic_config.count:
+                raise ValueError(
+                    "Trajectory count does not match dynamic obstacle count"
+                )
+
+            obstacles = []
+            for spec in specifications:
+                center = np.asarray(spec["center"], dtype=np.float64)
+                direction = np.asarray(
+                    spec["direction"], dtype=np.float64
+                )
+                amplitude = float(spec["amplitude"])
+                speed = float(spec["speed"])
+                phase = float(spec["phase"])
+
+                if amplitude <= 0.0 or speed <= 0.0:
+                    raise ValueError("Amplitude and speed must be positive")
+                if not np.isclose(np.linalg.norm(direction), 1.0):
+                    raise ValueError("Motion direction must have unit length")
+
+                position = (
+                    center + amplitude * np.sin(phase) * direction
+                )
+                velocity = speed * np.cos(phase) * direction
+
+                obstacles.append(
+                    MotionObstacle(
+                        position=position,
+                        velocity=velocity,
+                        radius=self.dynamic_config.radius,
+                        dynamic=True,
+                        behavior="segment_sine",
+                        origin=center,
+                        phase=phase,
+                        speed=speed,
+                        direction=direction,
+                        amplitude=amplitude,
+                    )
+                )
+
+            return obstacles
         count = self.dynamic_config.count
         if count < 0 or count > 8:
             raise ValueError("dynamic obstacle count must be between 0 and 8")
@@ -345,6 +389,22 @@ class DynamicNavigationEnv:
         dt = self.robot.dt
         uncertainty = self.dynamic_config.motion_uncertainty
         for obstacle in self.dynamic_obstacles:
+            if obstacle.behavior == "segment_sine":
+                omega = obstacle.speed / obstacle.amplitude
+                angle = omega * self.simulation_time + obstacle.phase
+
+                obstacle.position = (
+                    obstacle.origin
+                    + obstacle.amplitude
+                    * np.sin(angle)
+                    * obstacle.direction
+                )
+                obstacle.velocity = (
+                    obstacle.speed
+                    * np.cos(angle)
+                    * obstacle.direction
+                )
+                continue
             if obstacle.behavior == "crossing":
                 perturbation = uncertainty * np.sin(0.8 * self.simulation_time + obstacle.phase)
                 obstacle.velocity[0] = perturbation
