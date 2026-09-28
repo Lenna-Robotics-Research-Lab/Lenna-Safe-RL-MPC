@@ -29,6 +29,14 @@ from safe_rl_mpc.rl.replay_buffer import ReplayBuffer
 from safe_rl_mpc.rl.sac import SACAgent
 from safe_rl_mpc.utils.io import write_csv, write_json
 
+import shutil
+from time import time_ns
+
+from safe_rl_mpc.training_checkpoint import (
+    save_training_checkpoint,
+    load_training_checkpoint,
+)
+
 
 def collect_demonstrations(make_episode, heuristic, replay, episode_count):
     observations, actions = [], []
@@ -120,7 +128,33 @@ def main():
         help="Override feedback with --optimization-feedback "
              "or --no-optimization-feedback",
     )
+    
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=25,
+        help="Save resumable state every N completed online episodes",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume the training checkpoint associated with --output",
+    )
+    parser.add_argument(
+        "--stop-after",
+        type=int,
+        default=None,
+        help="Save and exit after this many total online episodes; "
+             "used to test resuming",
+    )
+    
     args = parser.parse_args()
+
+    if args.checkpoint_every < 1:
+        raise ValueError("--checkpoint-every must be positive")
+    if args.stop_after is not None:
+        if not 1 <= args.stop_after <= args.episodes:
+            raise ValueError("--stop-after must be between 1 and --episodes")
 
     config = load_config(args.config)
     seed = config.seed if args.seed is None else args.seed
@@ -162,16 +196,82 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest_path = output.with_suffix(".scenes.jsonl")
+    training_path = output.with_name(
+        output.stem + "_training.pt"
+    )
 
-    # Require a new output name so records from different runs cannot mix.
-    if output.exists() or manifest_path.exists():
-        raise FileExistsError(
-            f"Output or scene manifest already exists for {output}. "
-            "Choose a new output filename."
+    # Canonical string allows strict comparison despite tuples/lists.
+    signature = json.dumps(
+        {
+            "config": config.to_dict(),
+            "seed": seed,
+            "scene_root": scene_root,
+            "random_scenes": args.random_scenes,
+            "with_cbf": args.with_cbf,
+            "episodes": args.episodes,
+            "generator_version": GENERATOR_VERSION,
+            "observation_format": "padded_obstacles_v1",
+        },
+        sort_keys=True,
+    )
+
+    restored = None
+
+    if args.resume:
+        if output.exists():
+            raise FileExistsError(
+                "The final model already exists. "
+                "Check whether this run has already completed."
+            )
+        if not training_path.exists():
+            raise FileNotFoundError(training_path)
+
+        restored = load_training_checkpoint(
+            training_path, agent, replay, signature
         )
 
-    manifest_path.touch(exist_ok=False)
+        # Preserve the interrupted attempt's manifest before rolling back
+        # to the checkpoint's completed episode boundary.
+        if manifest_path.exists():
+            backup = manifest_path.with_name(
+                manifest_path.name + f".before_resume_{time_ns()}"
+            )
+            shutil.copy2(manifest_path, backup)
+
+        manifest_path.write_text(
+            restored["manifest_text"],
+            encoding="utf-8",
+        )
+    else:
+        if (
+            output.exists()
+            or manifest_path.exists()
+            or training_path.exists()
+        ):
+            raise FileExistsError(
+                "Run files already exist. Use --resume for a saved "
+                "training checkpoint, or choose a new output filename."
+            )
+        manifest_path.touch(exist_ok=False)
+
+    previous_wall_time = (
+        float(restored["wall_time_s"]) if restored else 0.0
+    )
     started = perf_counter()
+
+    # output = Path(args.output)
+    # output.parent.mkdir(parents=True, exist_ok=True)
+    # manifest_path = output.with_suffix(".scenes.jsonl")
+
+    # # Require a new output name so records from different runs cannot mix.
+    # if output.exists() or manifest_path.exists():
+    #     raise FileExistsError(
+    #         f"Output or scene manifest already exists for {output}. "
+    #         "Choose a new output filename."
+    #     )
+
+    # manifest_path.touch(exist_ok=False)
+    # started = perf_counter()
 
     def make_episode(phase, episode):
         if args.random_scenes:
@@ -227,57 +327,150 @@ def main():
 
         return environment, observation, scene_info
 
-    demo_observations, demo_actions, logs = collect_demonstrations(
-        make_episode,
-        heuristic,
-        replay,
-        config.sac.demonstration_episodes,
-    )
-    
-    # config = load_config(args.config)
-    # seed = config.seed if args.seed is None else args.seed
-    # seed_everything(seed)
-    # mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
-    # environment = HierarchicalNavigationEnv(config, mode)
-    # # heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
-    # heuristic = HeuristicSubgoalPolicy(
-    #     environment.config.environment.policy_obstacle_capacity
-    # )
-    # agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
-    # replay = ReplayBuffer(
-    #     environment.observation_size, 2, config.sac.replay_capacity, seed
-    # )
-    # output = Path(args.output)
-    # output.parent.mkdir(parents=True, exist_ok=True)
-    # started = perf_counter()
-
     # demo_observations, demo_actions, logs = collect_demonstrations(
-    #     environment,
+    #     make_episode,
     #     heuristic,
     #     replay,
     #     config.sac.demonstration_episodes,
-    #     seed + 100,
     # )
-    # synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
-    #     3500, environment.observation_size, np.random.default_rng(seed + 1)
-    # )
-    synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
-        3500,
-        observation_size,
-        np.random.default_rng(seed + 1),
-    )
-    bc_observations = np.concatenate([synthetic_obs, demo_observations])
-    bc_actions = np.concatenate([synthetic_actions, demo_actions])
-    bc_loss = agent.behavior_clone(
-        bc_observations,
-        bc_actions,
-        config.sac.behavior_cloning_steps,
-        seed=seed,
-    )
-    print("BC steps={} final_loss={:.6f}".format(config.sac.behavior_cloning_steps, bc_loss))
+    
+    # # config = load_config(args.config)
+    # # seed = config.seed if args.seed is None else args.seed
+    # # seed_everything(seed)
+    # # mode = ABLATION_MODES["E"] if args.with_cbf else ABLATION_MODES["B"]
+    # # environment = HierarchicalNavigationEnv(config, mode)
+    # # # heuristic = HeuristicSubgoalPolicy(environment.plant.obstacle_count)
+    # # heuristic = HeuristicSubgoalPolicy(
+    # #     environment.config.environment.policy_obstacle_capacity
+    # # )
+    # # agent = SACAgent(environment.observation_size, 2, config.sac, args.device)
+    # # replay = ReplayBuffer(
+    # #     environment.observation_size, 2, config.sac.replay_capacity, seed
+    # # )
+    # # output = Path(args.output)
+    # # output.parent.mkdir(parents=True, exist_ok=True)
+    # # started = perf_counter()
 
-    total_updates = 0
-    for episode in range(args.episodes):
+    # # demo_observations, demo_actions, logs = collect_demonstrations(
+    # #     environment,
+    # #     heuristic,
+    # #     replay,
+    # #     config.sac.demonstration_episodes,
+    # #     seed + 100,
+    # # )
+    # # synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
+    # #     3500, environment.observation_size, np.random.default_rng(seed + 1)
+    # # )
+    # synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
+    #     3500,
+    #     observation_size,
+    #     np.random.default_rng(seed + 1),
+    # )
+    # bc_observations = np.concatenate([synthetic_obs, demo_observations])
+    # bc_actions = np.concatenate([synthetic_actions, demo_actions])
+    # bc_loss = agent.behavior_clone(
+    #     bc_observations,
+    #     bc_actions,
+    #     config.sac.behavior_cloning_steps,
+    #     seed=seed,
+    # )
+    # print("BC steps={} final_loss={:.6f}".format(config.sac.behavior_cloning_steps, bc_loss))
+
+    # total_updates = 0
+    
+    if restored is None:
+        demo_observations, demo_actions, logs = collect_demonstrations(
+            make_episode,
+            heuristic,
+            replay,
+            config.sac.demonstration_episodes,
+        )
+
+        synthetic_obs, synthetic_actions = heuristic.synthetic_dataset(
+            3500,
+            observation_size,
+            np.random.default_rng(seed + 1),
+        )
+
+        bc_observations = np.concatenate(
+            [synthetic_obs, demo_observations]
+        )
+        bc_actions = np.concatenate(
+            [synthetic_actions, demo_actions]
+        )
+
+        bc_loss = agent.behavior_clone(
+            bc_observations,
+            bc_actions,
+            config.sac.behavior_cloning_steps,
+            seed=seed,
+        )
+        print(
+            f"BC steps={config.sac.behavior_cloning_steps} "
+            f"final_loss={bc_loss:.6f}",
+            flush=True,
+        )
+
+        start_episode = 0
+        total_updates = 0
+    else:
+        demo_observations = restored["demo_observations"]
+        demo_actions = restored["demo_actions"]
+        synthetic_obs = restored["synthetic_obs"]
+        synthetic_actions = restored["synthetic_actions"]
+        logs = restored["logs"]
+        bc_loss = restored["bc_loss"]
+        start_episode = int(restored["next_episode"])
+        total_updates = int(restored["total_updates"])
+
+        print(
+            f"RESUMED next_episode={start_episode} "
+            f"updates={total_updates} replay_size={len(replay)}",
+            flush=True,
+        )
+
+    def write_metrics_snapshot():
+        temporary_csv = output.with_suffix(".csv.tmp")
+        write_csv(temporary_csv, logs)
+        temporary_csv.replace(output.with_suffix(".csv"))
+
+    def checkpoint(next_episode):
+        progress = {
+            "next_episode": int(next_episode),
+            "total_updates": int(total_updates),
+            "demo_observations": demo_observations,
+            "demo_actions": demo_actions,
+            "synthetic_obs": synthetic_obs,
+            "synthetic_actions": synthetic_actions,
+            "bc_loss": bc_loss,
+            "logs": logs,
+            "manifest_text": manifest_path.read_text(encoding="utf-8"),
+            "wall_time_s": (
+                previous_wall_time + perf_counter() - started
+            ),
+        }
+        save_training_checkpoint(
+            training_path, agent, replay, signature, progress
+        )
+        write_metrics_snapshot()
+        print(
+            f"CHECKPOINT next_episode={next_episode} "
+            f"updates={total_updates} path={training_path}",
+            flush=True,
+        )
+
+    if restored is None:
+        # Protect the demonstrations and behavior-cloned starting policy.
+        checkpoint(0)
+    else:
+        write_metrics_snapshot()
+
+    if args.stop_after is not None and start_episode >= args.stop_after:
+        print("Requested stopping point already reached.", flush=True)
+        return
+    
+    # for episode in range(args.episodes):
+    for episode in range(start_episode, args.episodes):
         # observation, _ = environment.reset(seed=seed + 1000 + episode, randomize=True)
         environment, observation, scene_info = make_episode(
             "training", episode
@@ -344,6 +537,29 @@ def main():
             ),
             flush=True,
         )
+        completed = episode + 1
+        pause_requested = (
+            args.stop_after is not None
+            and completed >= args.stop_after
+        )
+
+        # Metrics remain available even between model checkpoints.
+        write_metrics_snapshot()
+
+        if (
+            completed % args.checkpoint_every == 0
+            or completed == args.episodes
+            or pause_requested
+        ):
+            checkpoint(completed)
+
+        if pause_requested:
+            print(
+                f"PAUSED after {completed} online episodes. "
+                "Resume with --resume and without --stop-after.",
+                flush=True,
+            )
+            return
     agent.save(
         output.with_name(output.stem + "_before_post_bc" + output.suffix),
         {
@@ -390,7 +606,8 @@ def main():
         "behavior_cloning_final_loss": bc_loss,
         "post_training_behavior_cloning_steps": post_bc_steps,
         "post_training_behavior_cloning_loss": post_bc_loss,
-        "wall_time_s": perf_counter() - started,
+        # "wall_time_s": perf_counter() - started,
+        "wall_time_s": previous_wall_time + perf_counter() - started,
         "config": config.to_dict(),
         "optimization_feedback": config.environment.optimization_feedback,
         "optimization_feedback_encoding": {
