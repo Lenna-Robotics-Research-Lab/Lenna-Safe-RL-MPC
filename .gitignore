@@ -3,3 +3,6 @@ dynamic/newcheckpoints/random5000_feedback_seed42_training.pt
 .gitignore
 dynamic/newcheckpoints/random5000_no_feedback_seed42_training.pt
 dynamic/safe_rl_mpc/__pycache__/
+dynamic/safe_rl_mpc/envs/__pycache__/
+dynamic/safe_rl_mpc/rl/__pycache__/
+dynamic/safe_rl_mpc/controllers/__pycache__/
