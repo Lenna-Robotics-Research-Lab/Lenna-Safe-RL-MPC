@@ -59,6 +59,7 @@ class HierarchicalNavigationEnv:
         self.cbf_times: List[float] = []
         self.hocbf_slacks: List[float] = []
         self.predicted_hocbf_residuals: List[float] = []
+        self.control_diagnostics = []       
         self.interventions = 0
         self.cbf_failures = 0
         self.mpc_failures = 0
@@ -103,25 +104,136 @@ class HierarchicalNavigationEnv:
         self.cbf_values, self.cbf_residuals = [], []
         self.mpc_times, self.cbf_times, self.hocbf_slacks = [], [], []
         self.predicted_hocbf_residuals = []
+        self.control_diagnostics = []        
         self.interventions = self.cbf_failures = self.mpc_failures = 0
         self.optimization_status = -1.0
         return self._policy_observation(observation), info
     
-
     def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
         if not self.mode.use_rl:
             return self.plant.goal.copy()
-        displacement = np.clip(np.asarray(action, dtype=np.float64), -1.0, 1.0)
+
+        cfg = self.config.environment
+        position = self.state[:2].copy()
+        goal = self.plant.goal.copy()
+
+        # Preserve the original action mapping.
+        displacement = np.clip(
+            np.asarray(action, dtype=np.float64), -1.0, 1.0
+        )
         norm = float(np.linalg.norm(displacement))
         if norm > 1.0:
             displacement /= norm
-        displacement *= self.config.environment.max_subgoal_distance
-        subgoal = self.state[:2] + body_to_world(displacement, self.state[2])
-        xmin, xmax, ymin, ymax = self.config.environment.world_bounds
-        padding = self.config.robot.radius
-        subgoal[0] = np.clip(subgoal[0], xmin + padding, xmax - padding)
-        subgoal[1] = np.clip(subgoal[1], ymin + padding, ymax - padding)
-        return subgoal
+
+        displacement *= cfg.max_subgoal_distance
+        requested = position + body_to_world(
+            displacement, self.state[2]
+        )
+
+        xmin, xmax, ymin, ymax = cfg.world_bounds
+        robot_radius = self.config.robot.radius
+        lower = np.array([xmin, ymin]) + robot_radius
+        upper = np.array([xmax, ymax]) - robot_radius
+        requested = np.clip(requested, lower, upper)
+
+        if (
+            cfg.goal_capture_radius <= 0.0
+            and not cfg.repair_static_subgoals
+        ):
+            return requested
+
+        # This first diagnostic uses the known static map.
+        obstacles = self.plant.static_obstacles
+        centers = np.asarray(
+            [obstacle.position for obstacle in obstacles],
+            dtype=np.float64,
+        ).reshape(-1, 2)
+        radii = np.asarray(
+            [obstacle.radius for obstacle in obstacles],
+            dtype=np.float64,
+        )
+        radii += robot_radius + self.config.cbf.safety_margin + 0.01
+
+        def endpoint_clear(point):
+            if np.any(point < lower) or np.any(point > upper):
+                return False
+            distances = np.linalg.norm(centers - point, axis=1)
+            return bool(np.all(distances >= radii))
+
+        def segment_clear(start, end):
+            direction = end - start
+            length_squared = float(direction @ direction)
+            if length_squared < 1.0e-12:
+                return endpoint_clear(end)
+
+            fractions = np.clip(
+                ((centers - start) @ direction) / length_squared,
+                0.0,
+                1.0,
+            )
+            closest = start + fractions[:, None] * direction
+            distances = np.linalg.norm(centers - closest, axis=1)
+            return bool(np.all(distances >= radii))
+
+        # Near a directly accessible goal, stop asking RL for new
+        # waypoints and give MPC the actual destination.
+        if (
+            cfg.goal_capture_radius > 0.0
+            and np.linalg.norm(goal - position)
+            <= cfg.goal_capture_radius
+            and endpoint_clear(goal)
+            and segment_clear(position, goal)
+        ):
+            return goal
+
+        if not cfg.repair_static_subgoals or endpoint_clear(requested):
+            return requested
+
+        # Search a small deterministic set of alternative endpoints.
+        # This is geometric screening, not additional MPC solves.
+        angles = np.linspace(-np.pi, np.pi, 72, endpoint=False)
+        directions = np.column_stack(
+            [np.cos(angles), np.sin(angles)]
+        )
+        distances = (
+            cfg.max_subgoal_distance
+            * np.array([0.25, 0.50, 0.75, 1.0])
+        )
+
+        candidates = (
+            position[None, None, :]
+            + distances[:, None, None] * directions[None, :, :]
+        ).reshape(-1, 2)
+
+        valid = np.asarray(
+            [point for point in candidates if endpoint_clear(point)]
+        )
+
+        if valid.size == 0:
+            # A stationary target is a fallback request, not a
+            # guarantee that the moving robot can stop safely.
+            return position
+
+        # Change the actor's request as little as possible.
+        best = np.argmin(
+            np.sum((valid - requested) ** 2, axis=1)
+        )
+        return valid[best].copy()
+    
+    # def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
+    #     if not self.mode.use_rl:
+    #         return self.plant.goal.copy()
+    #     displacement = np.clip(np.asarray(action, dtype=np.float64), -1.0, 1.0)
+    #     norm = float(np.linalg.norm(displacement))
+    #     if norm > 1.0:
+    #         displacement /= norm
+    #     displacement *= self.config.environment.max_subgoal_distance
+    #     subgoal = self.state[:2] + body_to_world(displacement, self.state[2])
+    #     xmin, xmax, ymin, ymax = self.config.environment.world_bounds
+    #     padding = self.config.robot.radius
+    #     subgoal[0] = np.clip(subgoal[0], xmin + padding, xmax - padding)
+    #     subgoal[1] = np.clip(subgoal[1], ymin + padding, ymax - padding)
+    #     return subgoal
 
     def step(self, action=None, render: bool = False, render_axis=None):
         if self.mode.use_rl and action is None:
@@ -135,8 +247,45 @@ class HierarchicalNavigationEnv:
         interval_qp_failures = 0
         interval_qp_solves = 0
         for _ in range(self.config.environment.subgoal_hold_steps):
+            # perceived = self.plant.perceived_obstacles()
+            # mpc_result = self.mpc.solve(self.state, subgoal, perceived)
             perceived = self.plant.perceived_obstacles()
+            state_before = self.state.copy()
+            time_before = float(self.plant.simulation_time)
+
             mpc_result = self.mpc.solve(self.state, subgoal, perceived)
+
+            diagnostic = {
+                "control_step": len(self.applied_controls),
+                "time_s": time_before,
+                "subgoal_index": len(self.subgoals) - 1,
+                "state_before": state_before.tolist(),
+                "subgoal": np.asarray(subgoal).tolist(),
+                "solver_success": bool(mpc_result.success),
+                "backend": str(mpc_result.backend),
+                "message": str(mpc_result.message),
+                "fallback_active": (
+                    mpc_result.backend == "emergency_stop"
+                ),
+                "safety_feasible": bool(mpc_result.safety_feasible),
+                "solve_time_s": float(mpc_result.solve_time),
+                "distance_to_goal_before": float(
+                    np.linalg.norm(
+                        self.plant.goal - state_before[:2]
+                    )
+                ),
+                # Reuse exactly the measurements supplied to MPC.
+                # Do not call perceived_obstacles() again here.
+                "perceived_obstacles": [
+                    {
+                        "position": obstacle.position.tolist(),
+                        "velocity": obstacle.velocity.tolist(),
+                        "radius": float(obstacle.radius),
+                        "dynamic": bool(obstacle.dynamic),
+                    }
+                    for obstacle in perceived
+                ],
+            }
             interval_qp_solves += 1
             interval_qp_failures += int(not mpc_result.success)
             predicted = mpc_result.predicted_states
@@ -162,6 +311,21 @@ class HierarchicalNavigationEnv:
             self.nominal_controls.append(nominal)
             self.applied_controls.append(np.asarray(applied).copy())
             observation, reward, terminated, truncated, info = self.plant.step(applied)
+            diagnostic.update(
+                {
+                    "applied_control": np.asarray(applied).tolist(),
+                    "state_after": self.state.copy().tolist(),
+                    "distance_to_goal_after": float(
+                        np.linalg.norm(
+                            self.plant.goal - self.state[:2]
+                        )
+                    ),
+                    "collision": bool(info.get("collision", False)),
+                    "terminated": bool(terminated),
+                    "truncated": bool(truncated),
+                }
+            )
+            self.control_diagnostics.append(diagnostic)
             self.mpc.notify_applied_control(applied)
             total_reward += reward
             if render:

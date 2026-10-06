@@ -90,6 +90,8 @@ class EnvironmentConfig:
     max_control_steps: int = 140
     subgoal_hold_steps: int = 4
     max_subgoal_distance: float = 1.35
+    goal_capture_radius: float = 0.0
+    repair_static_subgoals: bool = False    
     sensor_range: float = 4.5
     static_obstacles: List[Tuple[float, float, float]] = field(
         default_factory=lambda: [

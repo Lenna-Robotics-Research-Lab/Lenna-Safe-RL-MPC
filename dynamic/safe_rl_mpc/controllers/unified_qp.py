@@ -27,6 +27,10 @@ from ..config import CBFConfig, MPCConfig, RobotConfig
 from ..dynamics import rk4_step, wrap_angle
 from ..envs.dynamic_navigation import MotionObstacle
 
+import os
+import warnings
+from pathlib import Path
+
 
 @dataclass
 class MPCResult:
@@ -520,8 +524,73 @@ class UnifiedMPCQP:
                         eps_rel=self.config.solver_tolerance,
                         max_iter=self.config.max_iterations,
                     )
+                    # result = solver.solve()
+                    # if result.x is None or result.info.status_val not in (1, 2):
+                    #     raise RuntimeError(result.info.status)
                     result = solver.solve()
-                    if result.x is None or result.info.status_val not in (1, 2):
+
+                    failed = (
+                        result.x is None
+                        or result.info.status_val not in (1, 2)
+                    )
+
+                    # Diagnostic only: enabled through an environment variable.
+                    dump_name = os.environ.get("MPC_QP_DUMP")
+
+                    if failed and dump_name:
+                        dump_path = Path(dump_name)
+
+                        # Preserve the first failure, not the later deadlock.
+                        if not dump_path.exists():
+                            try:
+                                dump_path.parent.mkdir(
+                                    parents=True, exist_ok=True
+                                )
+
+                                def dense(value):
+                                    if sparse.issparse(value):
+                                        return value.toarray()
+                                    return np.asarray(value)
+
+                                np.savez_compressed(
+                                    dump_path,
+                                    P=dense(p_matrix),
+                                    q=np.asarray(q_vector),
+                                    A=dense(matrix),
+                                    lower=np.asarray(lower),
+                                    upper=np.asarray(upper),
+                                    eps_abs=self.config.solver_tolerance,
+                                    eps_rel=self.config.solver_tolerance,
+                                    max_iter=self.config.max_iterations,
+                                    status=str(result.info.status),
+                                    status_val=int(result.info.status_val),
+                                    iterations=int(result.info.iter),
+                                    primal_residual=float(
+                                        result.info.prim_res
+                                    ),
+                                    dual_residual=float(
+                                        result.info.dual_res
+                                    ),
+                                    run_time_s=float(result.info.run_time),
+                                    x=(
+                                        np.asarray(result.x)
+                                        if result.x is not None
+                                        else np.empty(0)
+                                    ),
+                                    osqp_version=str(osqp.__version__),
+                                    numpy_version=str(np.__version__),
+                                )
+                                print(
+                                    f"Saved first failed QP: {dump_path}",
+                                    flush=True,
+                                )
+                            except Exception as dump_error:
+                                warnings.warn(
+                                    f"Could not save QP diagnostic: "
+                                    f"{dump_error}"
+                                )
+
+                    if failed:
                         raise RuntimeError(result.info.status)
                     candidate = np.asarray(result.x, dtype=np.float64)
                     message = str(result.info.status)

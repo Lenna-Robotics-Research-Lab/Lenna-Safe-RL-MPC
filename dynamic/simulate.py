@@ -29,6 +29,8 @@ from safe_rl_mpc.rl.sac import SACAgent
 from safe_rl_mpc.scenarios import ScenarioDefinition, apply_scenario, load_scenario_suite
 from safe_rl_mpc.utils.io import write_csv, write_json
 
+import json
+
 
 def _checkpoint_observation_size(path: str | Path) -> int:
     """Read only the network input size before constructing the SAC modules."""
@@ -232,6 +234,13 @@ def save_record(path: Path, record: EpisodeRecord) -> None:
         hocbf_values=record.hocbf_values,
         hocbf_slacks=record.hocbf_slacks,
         predicted_hocbf_residuals=record.predicted_hocbf_residuals,
+        control_diagnostics_json=np.asarray(
+            [
+                json.dumps(item, allow_nan=False)
+                for item in record.control_diagnostics
+            ],
+            dtype=np.str_,
+        ),
     )
 
 

@@ -52,6 +52,8 @@ dynamic_obstacles:
   sensing_noise_position: 0.015
   sensing_noise_velocity: 0.025
 environment:
+  goal_capture_radius: 1.0
+  repair_static_subgoals: false
   start: [0.0, 0.0, 0.0, 0.0, 0.0]
   goal: [6.0, 0.0]
   goal_tolerance: 0.30

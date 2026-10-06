@@ -7,7 +7,7 @@ comparisons are paired rather than confounded by different pedestrians.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 import numpy as np
@@ -27,6 +27,7 @@ class EpisodeRecord:
     hocbf_values: np.ndarray
     hocbf_slacks: np.ndarray
     predicted_hocbf_residuals: np.ndarray
+    control_diagnostics: list = field(default_factory=list)
 
 
 def seed_everything(seed: int) -> None:
@@ -156,6 +157,7 @@ def run_episode(
         hocbf_values=np.asarray(environment.cbf_values),
         hocbf_slacks=slacks,
         predicted_hocbf_residuals=predicted_residuals,
+        control_diagnostics=list(environment.control_diagnostics),       
     )
 
 
