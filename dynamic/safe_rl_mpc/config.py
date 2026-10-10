@@ -29,6 +29,7 @@ class MPCConfig:
     horizon: int = 15
     backend: str = "auto"
     max_iterations: int = 8000
+    cbf_failure_mpc_recovery: bool = False
     solver_tolerance: float = 2.0e-4
     position_weight: float = 5.0
     heading_weight: float = 0.25

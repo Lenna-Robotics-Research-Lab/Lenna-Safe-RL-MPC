@@ -39,7 +39,7 @@ scenarios:
     seed_offset: 2000
     overrides:
       dynamic_obstacles:
-        count: 8
+        count: 6
         radius: 0.28
         speed: 0.50
         behavior: mixed

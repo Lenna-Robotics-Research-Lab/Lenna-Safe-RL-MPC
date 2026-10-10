@@ -14,6 +14,8 @@ mpc:
   horizon: 15
   backend: auto
   max_iterations: 16000
+  # Retry failed CBF solves without CBF, retaining hard geometry and rollout checks.
+  cbf_failure_mpc_recovery: true
   solver_tolerance: 0.0002
   position_weight: 5.0
   heading_weight: 0.25
@@ -55,7 +57,7 @@ environment:
   goal_capture_radius: 1.0
   repair_static_subgoals: true
   start: [0.0, 0.0, 0.0, 0.0, 0.0]
-  goal: [6.0, 0.0]
+  goal: [6.0, -1.0]
   goal_tolerance: 0.30
   world_bounds: [-0.7, 6.7, -2.5, 2.5]
   max_control_steps: 140

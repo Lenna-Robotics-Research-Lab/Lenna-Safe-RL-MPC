@@ -121,6 +121,14 @@ def run_episode(
         "intervention_rate_pct": 0.0,
         "mean_intervention_magnitude": 0.0,
         "mpc_failures": float(environment.mpc_failures),
+        "mpc_recovery_steps": float(sum(
+            item["backend"].startswith("mpc_recovery_")
+            for item in environment.control_diagnostics
+        )),
+        "emergency_stop_steps": float(sum(
+            item["backend"] == "emergency_stop"
+            for item in environment.control_diagnostics
+        )),
         "cbf_failures": float(environment.cbf_failures),
         "mean_mpc_ms": float(1000.0 * np.mean(environment.mpc_times)),
         "p95_mpc_ms": float(1000.0 * np.percentile(environment.mpc_times, 95)),
