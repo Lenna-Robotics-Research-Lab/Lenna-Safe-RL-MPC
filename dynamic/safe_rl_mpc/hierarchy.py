@@ -263,6 +263,7 @@ class HierarchicalNavigationEnv:
                 "subgoal": np.asarray(subgoal).tolist(),
                 "solver_success": bool(mpc_result.success),
                 "backend": str(mpc_result.backend),
+                "recovery_active": mpc_result.backend.startswith("mpc_recovery_"),
                 "message": str(mpc_result.message),
                 "fallback_active": (
                     mpc_result.backend == "emergency_stop"

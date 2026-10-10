@@ -179,6 +179,11 @@ class UnifiedMPCQP:
                 min_predicted_hocbf_residual=predicted_residual,
             )
         except Exception as error:
+            if self.use_hocbf and self.config.cbf_failure_mpc_recovery:
+                try:
+                    return self._recover_without_cbf(x0, goal, obstacles, started, error)
+                except Exception as recovery_error:
+                    error = RuntimeError(f"{error}; MPC recovery rejected: {recovery_error}")
             control = self._emergency_stop(x0)
             controls = np.tile(control, (self.config.horizon, 1))
             states = self._rollout(x0, controls)
@@ -199,6 +204,57 @@ class UnifiedMPCQP:
                     states, controls, obstacles
                 ),
             )
+
+    def _recover_without_cbf(self, state, goal, obstacles, started, original_error):
+        # A separate builder preserves normal CBF mode for the next sample.
+        builder = UnifiedMPCQP(self.robot, self.config, self.cbf,
+                               self.obstacle_count, use_hocbf=False)
+        builder.previous_controls = self.previous_controls.copy()
+        builder.previous_applied = self.previous_applied.copy()
+        reference = builder._reference_controls(state, goal)
+        states = builder._rollout(state, reference)
+        sensitivities = builder._condensed_sensitivities(states, reference)
+        problem = builder._build_qp(states, reference, sensitivities, goal, obstacles)
+        solution, backend, message = builder._solve_qp(*problem[:5])
+        controls = reference + solution[:2 * self.config.horizon].reshape(-1, 2)
+        self._validate_recovery(state, controls, obstacles)
+        states = self._rollout(state, controls)
+        self._accept(controls)
+        return MPCResult(
+            control=controls[0].copy(), predicted_states=states,
+            objective=float(.5 * solution @ problem[0] @ solution + problem[1] @ solution),
+            # Preserve original QP failure for counters and RL feedback.
+            success=False, backend="mpc_recovery_" + backend,
+            solve_time=perf_counter() - started,
+            message=f"CBF QP failed: {original_error}; validated MPC recovery: {message}",
+            safety_feasible=False, max_hocbf_slack=float("inf"),
+            min_hocbf_residual=self._current_hocbf_residual(state, controls[0], obstacles),
+            min_predicted_hocbf_residual=self._minimum_actual_hocbf(states, controls, obstacles),
+        )
+
+    def _validate_recovery(self, state, controls, obstacles):
+        robot = self.robot
+        if not np.all(np.isfinite(controls)):
+            raise ValueError("nonfinite control")
+        lower = np.array([robot.acceleration_min, robot.angular_acceleration_min])
+        upper = np.array([robot.acceleration_max, robot.angular_acceleration_max])
+        tolerance = 10 * self.config.solver_tolerance
+        if np.any(controls < lower - tolerance) or np.any(controls > upper + tolerance):
+            raise ValueError("actuator limits")
+        x = np.asarray(state).copy()
+        # Screen intermediate samples too; this is not a robust safety proof.
+        for k, u in enumerate(controls):
+            for j in range(5):
+                x = rk4_step(x, u, robot.dt / 5, None)
+                if (not np.all(np.isfinite(x)) or
+                    x[3] < robot.v_min - tolerance or x[3] > robot.v_max + tolerance or
+                    x[4] < robot.omega_min - tolerance or x[4] > robot.omega_max + tolerance):
+                    raise ValueError("nonlinear state limits")
+                t = (k + (j + 1) / 5) * robot.dt
+                for obstacle in obstacles:
+                    clearance = np.linalg.norm(x[:2] - obstacle.predicted_position(t))
+                    if clearance < robot.radius + obstacle.radius + .001:
+                        raise ValueError("nonlinear obstacle clearance")
 
     def _reference_controls(self, state: np.ndarray, subgoal: np.ndarray) -> np.ndarray:
         controls = self.previous_controls.copy()
