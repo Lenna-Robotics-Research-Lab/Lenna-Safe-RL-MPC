@@ -47,6 +47,7 @@ def collect_demonstrations(make_episode, heuristic, replay, episode_count):
             "demonstration", episode
         )
         total_reward = 0.0
+        reward_components = dict.fromkeys(("navigation_reward", "qp_failure_penalty", "emergency_stop_penalty", "optimization_penalty"), 0.0)
         done = False
         while not done:
             action = heuristic.act(observation)
@@ -63,6 +64,8 @@ def collect_demonstrations(make_episode, heuristic, replay, episode_count):
             actions.append(action.copy())
             observation = next_observation
             total_reward += reward
+            for key in reward_components:
+                reward_components[key] += info[key]
             done = bool(terminated or truncated)
         rows.append(
             {
@@ -70,6 +73,7 @@ def collect_demonstrations(make_episode, heuristic, replay, episode_count):
                 "phase": "demonstration",
                 "episode": episode,
                 "reward": total_reward,
+                **reward_components,
                 "success": info["success"],
                 "collision": info["collision"],
                 "minimum_safety_margin_m": min(environment.plant.safety_margins),
@@ -476,6 +480,7 @@ def main():
             "training", episode
         )
         total_reward = 0.0
+        reward_components = dict.fromkeys(("navigation_reward", "qp_failure_penalty", "emergency_stop_penalty", "optimization_penalty"), 0.0)
         done = False
         latest_losses = {}
         while not done:
@@ -494,6 +499,8 @@ def main():
             )
             observation = next_observation
             total_reward += reward
+            for key in reward_components:
+                reward_components[key] += info[key]
             done = bool(terminated or truncated)
             if len(replay) >= config.sac.batch_size:
                 for _ in range(config.sac.updates_per_step):
@@ -512,6 +519,7 @@ def main():
             "phase": "online_sac_cbf" if args.with_cbf else "online_sac",
             "episode": episode,
             "reward": total_reward,
+            **reward_components,
             "success": info["success"],
             "collision": info["collision"],
             "minimum_safety_margin_m": min(environment.plant.safety_margins),

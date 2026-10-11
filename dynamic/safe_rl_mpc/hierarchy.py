@@ -33,6 +33,10 @@ class HierarchicalNavigationEnv:
     action_size = 2
 
     def __init__(self, config: SystemConfig, mode: HierarchyMode) -> None:
+        for name in ("qp_failure_penalty", "emergency_stop_penalty"):
+            value = getattr(config.environment, name)
+            if not np.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and nonnegative")
         self.config = config
         self.mode = mode
         self.optimization_status = -1.0
@@ -246,6 +250,7 @@ class HierarchicalNavigationEnv:
         predicted = None
         interval_qp_failures = 0
         interval_qp_solves = 0
+        interval_emergency_stops = 0
         for _ in range(self.config.environment.subgoal_hold_steps):
             # perceived = self.plant.perceived_obstacles()
             # mpc_result = self.mpc.solve(self.state, subgoal, perceived)
@@ -287,6 +292,7 @@ class HierarchicalNavigationEnv:
                     for obstacle in perceived
                 ],
             }
+            interval_emergency_stops += int(mpc_result.backend == "emergency_stop")
             interval_qp_solves += 1
             interval_qp_failures += int(not mpc_result.success)
             predicted = mpc_result.predicted_states
@@ -337,6 +343,11 @@ class HierarchicalNavigationEnv:
             self.optimization_status = -1.0
         else:
             self.optimization_status = float(interval_qp_failures == 0)
+        navigation_reward = float(total_reward)
+        denominator = max(interval_qp_solves, 1)
+        qp_penalty = self.config.environment.qp_failure_penalty * interval_qp_failures / denominator
+        stop_penalty = self.config.environment.emergency_stop_penalty * interval_emergency_stops / denominator
+        total_reward -= qp_penalty + stop_penalty
         info = dict(info)
         info.update(
             {
@@ -352,6 +363,12 @@ class HierarchicalNavigationEnv:
                 "max_hocbf_slack": float(np.max(self.hocbf_slacks))
                 if self.hocbf_slacks
                 else 0.0,
+                "navigation_reward": navigation_reward,
+                "qp_failure_penalty": float(qp_penalty),
+                "emergency_stop_penalty": float(stop_penalty),
+                "optimization_penalty": float(qp_penalty + stop_penalty),
+                "interval_emergency_stops": float(interval_emergency_stops),
+                "interval_emergency_stop_fraction": interval_emergency_stops / denominator,
                 "optimization_status": self.optimization_status,
                 "interval_qp_failures": float(interval_qp_failures),
                 "interval_qp_solves": float(interval_qp_solves),

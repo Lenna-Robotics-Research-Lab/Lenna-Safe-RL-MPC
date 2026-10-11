@@ -53,6 +53,7 @@ def run_episode(
     observation, _ = environment.reset(seed=seed, randomize=True)
     done = False
     total_reward = 0.0
+    reward_components = dict.fromkeys(("navigation_reward", "qp_failure_penalty", "emergency_stop_penalty", "optimization_penalty"), 0.0)
     high_level_steps = 0
     info: Dict[str, float] = {}
     while not done:
@@ -67,6 +68,8 @@ def run_episode(
             action = None
         observation, reward, terminated, truncated, info = environment.step(action)
         total_reward += reward
+        for key in reward_components:
+            reward_components[key] += info[key]
         high_level_steps += 1
         done = bool(terminated or truncated)
 
@@ -101,6 +104,7 @@ def run_episode(
     metrics = {
         "seed": float(seed),
         "reward": float(total_reward),
+        **reward_components,
         "success": float(success),
         "collision": float(collision),
         "out_of_bounds": float(info.get("out_of_bounds", 0.0)),

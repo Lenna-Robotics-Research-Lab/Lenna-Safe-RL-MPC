@@ -107,6 +107,9 @@ class EnvironmentConfig:
     intervention_penalty: float = 0.02
     success_reward: float = 120.0
     collision_penalty: float = 120.0
+    # Per high-level interval, weighted fractions of executed control steps.
+    qp_failure_penalty: float = 0.0
+    emergency_stop_penalty: float = 0.0
     optimization_feedback: bool = True
     policy_obstacle_capacity: int = 12
 
