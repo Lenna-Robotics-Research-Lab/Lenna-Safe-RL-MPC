@@ -277,6 +277,8 @@ def main() -> None:
         parser.error("--policy is required for modes A, B, and E")
 
     base_config = load_config(args.config)
+    if args.mode == "C":
+        base_config.mpc.cbf_failure_mpc_recovery = False
     definitions = _select_scenarios(load_scenario_suite(args.suite), args.scenarios)
     seed_everything(base_config.seed)
     output = Path(args.output_dir)
