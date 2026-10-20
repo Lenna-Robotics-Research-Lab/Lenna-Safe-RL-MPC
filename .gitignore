@@ -7,3 +7,4 @@ dynamic/safe_rl_mpc/envs/__pycache__/
 dynamic/safe_rl_mpc/rl/__pycache__/
 dynamic/safe_rl_mpc/controllers/__pycache__/
 dynamic/newcheckpoints/random5000_feedback_seed42.csv
+.vscode/
