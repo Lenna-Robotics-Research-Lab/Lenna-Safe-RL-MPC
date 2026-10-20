@@ -1,0 +1,28 @@
+{
+  "pid": 25177,
+  "command": [
+    "/home/arian/miniforge3/envs/safe-rl-mpc/bin/python",
+    "-u",
+    "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/checkpoints/rl_mpc_optimization_aware/continue_to_3000.py",
+    "--config",
+    "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/checkpoints/rl_mpc_optimization_aware/training_config.yaml",
+    "--random-scenes",
+    "--scene-seed",
+    "10042",
+    "--seed",
+    "42",
+    "--demo-episodes",
+    "50",
+    "--episodes",
+    "1600",
+    "--optimization-feedback",
+    "--device",
+    "cpu",
+    "--checkpoint-every",
+    "25",
+    "--output",
+    "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/checkpoints/rl_mpc_optimization_aware/rl_mpc_feedback_seed42_continued3000.pt",
+    "--resume"
+  ],
+  "log": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/logs/rl_mpc_feedback_seed42_continued3000.log"
+}

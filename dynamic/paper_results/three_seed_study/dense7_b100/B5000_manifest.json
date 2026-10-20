@@ -1,0 +1,16 @@
+{
+  "config": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/paper_results/three_seed_study/baselines_config.yaml",
+  "suite": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/paper_results/three_seed_study/dense7_best100/scenarios.yaml",
+  "replicates": [
+    {
+      "training_seed": 42,
+      "policies": {
+        "B": {
+          "path": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/paper_results/three_seed_study/checkpoints/B_42.pt",
+          "trained_with_cbf": false,
+          "trained_with_feedback": false
+        }
+      }
+    }
+  ]
+}

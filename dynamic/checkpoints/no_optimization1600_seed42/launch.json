@@ -1,0 +1,13 @@
+{
+  "pid": 39276,
+  "config": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/checkpoints/no_optimization1600_seed42/training_config.yaml",
+  "log": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/logs/no_optimization1600_seed42.log",
+  "training_seed": 42,
+  "scene_seed": 10042,
+  "episodes": 1600,
+  "with_cbf": true,
+  "optimization_feedback": false,
+  "qp_failure_penalty": 0,
+  "emergency_stop_penalty": 0,
+  "git_commit": "48aae11e817c72e6aaf488a5e87e77b57315d08d"
+}
