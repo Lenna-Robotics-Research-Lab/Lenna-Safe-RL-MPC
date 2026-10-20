@@ -1,0 +1,117 @@
+cbf:
+  acceleration_weight: 1.0
+  active_distance: 2.8
+  angular_acceleration_weight: 0.25
+  backend: auto
+  gamma1: 2.0
+  gamma2: 2.0
+  obstacle_acceleration_bound: 0.16
+  predictive_braking_gain: 1.35
+  predictive_guard_horizon: 1.0
+  predictive_guard_margin: 0.1
+  safety_margin: 0.06
+  tolerance: 2.0e-05
+dynamic_obstacles:
+  behavior: mixed
+  count: 5
+  motion_uncertainty: 0.1
+  radius: 0.28
+  sensing_noise_position: 0.015
+  sensing_noise_velocity: 0.025
+  speed: 0.6
+  trajectories: null
+environment:
+  collision_penalty: 120.0
+  control_penalty: 0.012
+  emergency_stop_penalty: 0.0
+  goal:
+  - 6.0
+  - -1.0
+  goal_capture_radius: 1.0
+  goal_tolerance: 0.3
+  intervention_penalty: 0.02
+  max_control_steps: 140
+  max_subgoal_distance: 1.35
+  optimization_feedback: false
+  policy_obstacle_capacity: 12
+  progress_reward: 10.0
+  qp_failure_penalty: 0.0
+  repair_static_subgoals: true
+  sensor_range: 4.5
+  start:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 0.0
+  static_obstacles:
+  - - 1.9
+    - 1.12
+    - 0.38
+  - - 3.25
+    - -1.05
+    - 0.4
+  - - 4.7
+    - 1.05
+    - 0.4
+  step_penalty: 0.07
+  subgoal_hold_steps: 4
+  success_reward: 120.0
+  world_bounds:
+  - -0.7
+  - 6.7
+  - -2.5
+  - 2.5
+mpc:
+  acceleration_weight: 0.07
+  angular_acceleration_weight: 0.05
+  backend: auto
+  cbf_failure_mpc_recovery: true
+  cbf_gamma1: 3.2
+  cbf_gamma2: 3.2
+  control_rate_weight: 0.1
+  heading_weight: 0.25
+  horizon: 15
+  max_iterations: 16000
+  obstacle_slack_weight: 25000.0
+  planning_margin: 0.06
+  position_weight: 5.0
+  qp_regularization: 1.0e-06
+  slack_tolerance: 0.0001
+  solver_tolerance: 0.0002
+  speed_weight: 0.35
+  terminal_weight: 25.0
+  trust_region_acceleration: 3.0
+  trust_region_angular_acceleration: 3.2
+robot:
+  acceleration_max: 1.6
+  acceleration_min: -2.8
+  angular_acceleration_max: 3.2
+  angular_acceleration_min: -3.2
+  dt: 0.1
+  omega_max: 1.8
+  omega_min: -1.8
+  radius: 0.25
+  v_max: 1.05
+  v_min: 0.0
+sac:
+  actor_learning_rate: 0.0003
+  alpha_learning_rate: 0.0003
+  batch_size: 64
+  behavior_cloning_steps: 1000
+  critic_learning_rate: 0.0003
+  demonstration_episodes: 50
+  deployment_residual_weight: 1.0
+  discount: 0.99
+  hidden_sizes:
+  - 192
+  - 192
+  imitation_decay_steps: 5000
+  imitation_weight: 3.0
+  online_imitation_steps: 80
+  replay_capacity: 120000
+  reward_scale: 0.1
+  target_entropy: -2.0
+  target_smoothing: 0.005
+  updates_per_step: 1
+seed: 42
