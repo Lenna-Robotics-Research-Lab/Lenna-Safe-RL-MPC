@@ -11,7 +11,7 @@ scenarios:
         count: 3
         speed: 0.48
         behavior: mixed
-        motion_uncertainty: 0.10
+        motion_uncertainty: 0.1
       environment:
         static_obstacles:
           - [1.9, 1.12, 0.38]

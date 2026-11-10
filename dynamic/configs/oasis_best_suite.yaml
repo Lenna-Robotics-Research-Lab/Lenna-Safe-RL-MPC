@@ -1,0 +1,125 @@
+scenarios:
+- description: Original three-static, three-dynamic mixed crowd.
+  id: nominal_mixed
+  overrides:
+    dynamic_obstacles:
+      behavior: mixed
+      count: 3
+      motion_uncertainty: 0.1
+      speed: 0.48
+    environment:
+      static_obstacles:
+      - - 1.9
+        - 1.12
+        - 0.38
+      - - 3.25
+        - -1.05
+        - 0.4
+      - - 4.7
+        - 1.05
+        - 0.4
+      max_control_steps: 210
+  seed_offset: 0
+- description: Six static obstacles arranged as a slalom with no pedestrians.
+  id: static_slalom
+  overrides:
+    dynamic_obstacles:
+      behavior: mixed
+      count: 0
+    environment:
+      static_obstacles:
+      - - 1.15
+        - 0.82
+        - 0.34
+      - - 1.95
+        - -0.82
+        - 0.34
+      - - 2.75
+        - 0.7
+        - 0.34
+      - - 3.55
+        - -0.7
+        - 0.34
+      - - 4.35
+        - 0.55
+        - 0.34
+      - - 5.15
+        - -0.55
+        - 0.34
+      max_control_steps: 210
+  seed_offset: 1000
+- description: Four static plus six moving obstacles.
+  id: dense_mixed
+  overrides:
+    dynamic_obstacles:
+      behavior: mixed
+      count: 6
+      motion_uncertainty: 0.12
+      radius: 0.28
+      speed: 0.5
+    environment:
+      max_control_steps: 270
+      static_obstacles:
+      - - 1.35
+        - 1.18
+        - 0.34
+      - - 2.65
+        - -1.18
+        - 0.36
+      - - 3.95
+        - 1.18
+        - 0.36
+      - - 5.15
+        - -1.18
+        - 0.34
+  seed_offset: 2000
+- description: Four mixed pedestrians with stronger motion uncertainty and sensing
+    noise.
+  id: noisy_uncertain
+  overrides:
+    dynamic_obstacles:
+      behavior: mixed
+      count: 4
+      motion_uncertainty: 0.22
+      radius: 0.3
+      sensing_noise_position: 0.05
+      sensing_noise_velocity: 0.09
+      speed: 0.62
+    environment:
+      max_control_steps: 270
+      static_obstacles:
+      - - 1.8
+        - 1.15
+        - 0.38
+      - - 3.2
+        - -1.1
+        - 0.4
+      - - 4.7
+        - 1.1
+        - 0.4
+  seed_offset: 4000
+- description: Four static and seven moving obstacles
+  id: dense_mixed_7
+  overrides:
+    dynamic_obstacles:
+      behavior: mixed
+      count: 7
+      motion_uncertainty: 0.12
+      radius: 0.28
+      speed: 0.5
+    environment:
+      max_control_steps: 270
+      static_obstacles:
+      - - 1.35
+        - 1.18
+        - 0.34
+      - - 2.65
+        - -1.18
+        - 0.36
+      - - 3.95
+        - 1.18
+        - 0.36
+      - - 5.15
+        - -1.18
+        - 0.34
+  seed_offset: 2000
