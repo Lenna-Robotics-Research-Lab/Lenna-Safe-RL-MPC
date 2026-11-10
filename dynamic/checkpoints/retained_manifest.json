@@ -1,0 +1,10 @@
+{
+  "oasis_history5000_seed123.pt": {
+    "sha256": "d86294e82c0f67ab0b3b4f51af422468e2b3c8398a60d024a77e1fd62d7c6882",
+    "bytes": 1209537
+  },
+  "oasis_original1600_seed123.pt": {
+    "sha256": "3b6f90c0d5177321d79b4c6b2af7529f93fb0fdc4adb29a4db10712f84e35e05",
+    "bytes": 1110805
+  }
+}
