@@ -153,7 +153,7 @@ def plot_trajectories(
         _draw_scenario(axis, config, record, identifier.replace("_", " "))
     for axis in list(axes.flat)[count:]:
         axis.set_visible(False)
-    figure.suptitle("Representative mode trajectories (first seed per scenario)")
+    # figure.suptitle("Representative mode trajectories (first seed per scenario)")
     figure.tight_layout()
     figure.savefig(output, dpi=190)
     plt.close(figure)

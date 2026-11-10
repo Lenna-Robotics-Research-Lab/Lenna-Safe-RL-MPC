@@ -188,7 +188,7 @@ def main():
     capacity = config.environment.policy_obstacle_capacity
     observation_size = (
         4 + 7 * capacity
-        + int(config.environment.optimization_feedback)
+        + 26 * int(config.environment.optimization_feedback)
     )
 
     heuristic = HeuristicSubgoalPolicy(capacity)
@@ -214,7 +214,7 @@ def main():
             "with_cbf": args.with_cbf,
             "episodes": args.episodes,
             "generator_version": GENERATOR_VERSION,
-            "observation_format": "padded_obstacles_v1",
+            "observation_format": "padded_obstacles_action_history5_v1",
         },
         sort_keys=True,
     )

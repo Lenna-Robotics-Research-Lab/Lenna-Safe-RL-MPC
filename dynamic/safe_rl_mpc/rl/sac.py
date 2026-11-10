@@ -25,12 +25,13 @@ def mlp(sizes):
 class Actor(nn.Module):
     def __init__(self, observation_size, action_size, hidden_sizes):
         super().__init__()
-        self.trunk = mlp([observation_size, *hidden_sizes])
+        self.trunk_relu2 = mlp([observation_size, *hidden_sizes])
+        self.trunk_relu2.add_module("last_relu", nn.ReLU())
         self.mean = nn.Linear(hidden_sizes[-1], action_size)
         self.log_std = nn.Linear(hidden_sizes[-1], action_size)
 
     def forward(self, observation):
-        features = self.trunk(observation)
+        features = self.trunk_relu2(observation)
         return self.mean(features), torch.clamp(self.log_std(features), -5.0, 2.0)
 
     def sample(self, observation):
@@ -160,7 +161,9 @@ class SACAgent:
         path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(
             {
-                "observation_format": "padded_obstacles_v1",
+                "observation_format": ("padded_obstacles_action_history5_v1"
+                    if (self.observation_size - 4) % 7 == 5 else "padded_obstacles_v1"),
+                "actor_final_relu": isinstance(self.actor.trunk_relu2.last_relu, nn.ReLU),
                 "observation_size": self.observation_size,
                 "action_size": self.action_size,
                 "actor": self.actor.state_dict(),
@@ -177,14 +180,21 @@ class SACAgent:
             checkpoint = torch.load(path, map_location=self.device, weights_only=False)
         except TypeError:
             checkpoint = torch.load(path, map_location=self.device)
-        if checkpoint.get("observation_format") != "padded_obstacles_v1":
+        if checkpoint.get("observation_format") not in ("padded_obstacles_v1", "padded_obstacles_action_history5_v1"):
             raise ValueError(
                 "This checkpoint uses an older or unknown observation "
                 "format. Train a new checkpoint for padded obstacle slots."
             )        
         if checkpoint["observation_size"] != self.observation_size:
             raise ValueError("checkpoint observation size mismatch")
-        self.actor.load_state_dict(checkpoint["actor"])
+        actor_state = checkpoint["actor"]
+        legacy_actor = any(key.startswith("trunk.") for key in actor_state)
+        final_relu = checkpoint.get("actor_final_relu", not legacy_actor)
+        self.actor.trunk_relu2.last_relu = nn.ReLU() if final_relu else nn.Identity()
+        if legacy_actor:
+            actor_state = {key.replace("trunk.", "trunk_relu2.", 1): value
+                           for key, value in actor_state.items()}
+        self.actor.load_state_dict(actor_state)
         self.critic.load_state_dict(checkpoint["critic"])
         self.target_critic.load_state_dict(checkpoint["target_critic"])
         self.log_alpha.data.fill_(checkpoint.get("log_alpha", 0.0))
