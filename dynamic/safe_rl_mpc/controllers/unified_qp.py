@@ -314,6 +314,8 @@ class UnifiedMPCQP:
         p_matrix = np.eye(dimension, dtype=np.float64) * self.config.qp_regularization
         q_vector = np.zeros(dimension, dtype=np.float64)
 
+        # With position_weight=0, position tracking enters only through the
+        # terminal cost below. Intermediate heading/speed costs are retained.
         q_state = np.diag(
             [
                 self.config.position_weight,

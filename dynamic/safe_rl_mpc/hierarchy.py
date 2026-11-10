@@ -40,6 +40,7 @@ class HierarchicalNavigationEnv:
         self.config = config
         self.mode = mode
         self.optimization_status = -1.0
+        self.action_outcome_history = np.zeros((5, 5), dtype=np.float32)
         self.plant = DynamicNavigationEnv(
             config.robot,
             config.environment,
@@ -74,14 +75,14 @@ class HierarchicalNavigationEnv:
     # def observation_size(self) -> int:
     #     return (
     #         self.plant.observation_size
-    #         + int(self.config.environment.optimization_feedback)
+    #         + 26 * int(self.config.environment.optimization_feedback)
     #     )
 
     @property
     def observation_size(self) -> int:
         return (
             self.plant.policy_observation_size
-            + int(self.config.environment.optimization_feedback)
+            + 26 * int(self.config.environment.optimization_feedback)
         )
         
     @property
@@ -98,6 +99,7 @@ class HierarchicalNavigationEnv:
             [
                 observation,
                 np.asarray([self.optimization_status], dtype=np.float32),
+                self.action_outcome_history.reshape(-1).copy(),
             ]
         )
 
@@ -111,6 +113,7 @@ class HierarchicalNavigationEnv:
         self.control_diagnostics = []        
         self.interventions = self.cbf_failures = self.mpc_failures = 0
         self.optimization_status = -1.0
+        self.action_outcome_history = np.zeros((5, 5), dtype=np.float32)
         return self._policy_observation(observation), info
     
     def action_to_subgoal(self, action: Iterable[float]) -> np.ndarray:
@@ -242,6 +245,8 @@ class HierarchicalNavigationEnv:
     def step(self, action=None, render: bool = False, render_axis=None):
         if self.mode.use_rl and action is None:
             raise ValueError("RL modes require a 2-D subgoal action")
+        previous_goal_distance = self.plant.distance_to_goal()
+        requested_action = np.clip(np.asarray([0., 0.] if action is None else action, dtype=np.float32), -1., 1.).copy()
         subgoal = self.action_to_subgoal([0.0, 0.0] if action is None else action)
         self.subgoals.append(subgoal.copy())
         total_reward = 0.0
@@ -343,6 +348,10 @@ class HierarchicalNavigationEnv:
             self.optimization_status = -1.0
         else:
             self.optimization_status = float(interval_qp_failures == 0)
+        self.action_outcome_history[:-1] = self.action_outcome_history[1:].copy()
+        progress = (previous_goal_distance - self.plant.distance_to_goal()) / max(self.config.environment.max_subgoal_distance, 1e-6)
+        self.action_outcome_history[-1] = [requested_action[0], requested_action[1],
+            interval_qp_failures / max(interval_qp_solves, 1), np.clip(progress, -1., 1.), 1.]
         navigation_reward = float(total_reward)
         denominator = max(interval_qp_solves, 1)
         qp_penalty = self.config.environment.qp_failure_penalty * interval_qp_failures / denominator

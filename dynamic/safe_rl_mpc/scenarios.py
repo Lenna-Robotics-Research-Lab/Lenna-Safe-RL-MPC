@@ -95,6 +95,9 @@ def adapt_policy_observation(
     Actual obstacle counts may differ because unused slots are padded.
     """
 
+    if np.asarray(observation).size == target_size:
+        return np.asarray(observation, dtype=np.float32).copy()
+
     def split_size(size: int):
         remaining = size - 4
         if remaining < 7:
@@ -110,6 +113,10 @@ def adapt_policy_observation(
 
     values = np.asarray(observation, dtype=np.float32).reshape(-1)
 
+    # History appends 25 values after the ordinary padded observation/status.
+    # A legacy policy consumes the same current observation without this tail.
+    if (values.size - 4) % 7 == 5 and (target_size - 4) % 7 in (0, 1):
+        values = values[:-25]
     source_capacity, source_feedback = split_size(values.size)
     target_capacity, target_feedback = split_size(int(target_size))
 

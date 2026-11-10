@@ -15,7 +15,7 @@ class HeuristicSubgoalPolicy:
         obs = np.asarray(observation, dtype=np.float64).reshape(-1)
         base_size = 4 + 7 * self.obstacle_capacity
 
-        if obs.size not in (base_size, base_size + 1):
+        if obs.size not in (base_size, base_size + 1, base_size + 26):
             raise ValueError(
                 f"Expected {base_size} inputs, or {base_size + 1} "
                 f"with feedback; received {obs.size}"
@@ -76,7 +76,7 @@ class HeuristicSubgoalPolicy:
     def synthetic_dataset(self, count: int, observation_size: int, rng):
         base_size = 4 + 7 * self.obstacle_capacity
 
-        if observation_size not in (base_size, base_size + 1):
+        if observation_size not in (base_size, base_size + 1, base_size + 26):
             raise ValueError("Unexpected synthetic observation size")
 
         observations = np.zeros(
