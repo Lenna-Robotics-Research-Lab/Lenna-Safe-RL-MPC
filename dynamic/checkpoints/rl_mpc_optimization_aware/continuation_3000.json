@@ -1,7 +1,0 @@
-{
-  "source_checkpoint": "/home/arian/Github/Lenna-Safe-RL-MPC/dynamic/checkpoints/rl_mpc_optimization_aware/rl_mpc_feedback_seed42_training.pt",
-  "source_sha256": "8a4100142b184bf5555e49515f6a7f8add199c8fced8858c9551aff206101ea5",
-  "target_total_episodes": 3000,
-  "original_schedule_episodes": 1600,
-  "note": "Resumes pre-final-BC training state. Original signature and teacher-action schedule preserved. Pauses at 3000 without final BC."
-}
