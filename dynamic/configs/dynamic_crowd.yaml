@@ -15,7 +15,7 @@ mpc:
   backend: auto
   max_iterations: 8000
   solver_tolerance: 0.0002
-  position_weight: 5.0
+  position_weight: 0.0  # position tracking is terminal-only
   heading_weight: 0.25
   speed_weight: 0.35
   acceleration_weight: 0.07

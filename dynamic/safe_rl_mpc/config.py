@@ -31,7 +31,9 @@ class MPCConfig:
     max_iterations: int = 8000
     cbf_failure_mpc_recovery: bool = False
     solver_tolerance: float = 2.0e-4
-    position_weight: float = 5.0
+    # Track position at the terminal stage by default; retain an optional
+    # intermediate weight for explicit legacy experiments.
+    position_weight: float = 0.0
     heading_weight: float = 0.25
     speed_weight: float = 0.35
     acceleration_weight: float = 0.07
