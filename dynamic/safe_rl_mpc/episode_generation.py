@@ -121,12 +121,18 @@ def static_route_exists(
     return False
 
 
-def sample_episode_config(base, scene_seed, family):
+def sample_episode_config(base, scene_seed, family, *, fixed_layout_spec=False):
     """Return (episode_config, scene_metadata), leaving base unchanged."""
-    if family not in FAMILIES:
+    if fixed_layout_spec:
+        # Keep the requested counts and endpoints, but sample all obstacles.
+        ns = len(base.environment.static_obstacles)
+        nd = base.dynamic_obstacles.count
+        static_range, dynamic_range = (ns, ns), (nd, nd)
+    elif family not in FAMILIES:
         raise ValueError(f"Unknown scene family: {family}")
 
-    static_range, dynamic_range = FAMILIES[family]
+    else:
+        static_range, dynamic_range = FAMILIES[family]
     capacity = base.environment.policy_obstacle_capacity
 
     if static_range[1] + dynamic_range[1] > capacity:
@@ -165,11 +171,17 @@ def sample_episode_config(base, scene_seed, family):
 
     # Resample geometry, not counts, if placement/connectivity fails.
     for attempt in range(200):
-        start = rng.uniform(robot_low, robot_high)
-        goal = rng.uniform(robot_low, robot_high)
-
-        if not 3.0 <= np.linalg.norm(goal - start) <= 6.0:
-            continue
+        if fixed_layout_spec:
+            start = np.asarray(base.environment.start[:2])
+            goal = np.asarray(base.environment.goal)
+            for point in (start, goal):
+                if np.any(point < robot_low) or np.any(point > robot_high):
+                    raise ValueError("Fixed endpoint outside usable workspace")
+        else:
+            start = rng.uniform(robot_low, robot_high)
+            goal = rng.uniform(robot_low, robot_high)
+            if not 3.0 <= np.linalg.norm(goal - start) <= 6.0:
+                continue
 
         # Keep the whole success region clear of static obstacles initially.
         protected = [
@@ -293,6 +305,8 @@ def sample_episode_config(base, scene_seed, family):
         config.environment.start = (
             float(start[0]), float(start[1]), heading, 0.0, 0.0
         )
+        if fixed_layout_spec:
+            config.environment.start = base.environment.start
         config.environment.goal = (float(goal[0]), float(goal[1]))
         config.environment.static_obstacles = static
         config.dynamic_obstacles.count = dynamic_count
