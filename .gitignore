@@ -26,3 +26,6 @@ dynamic/paper_results/three_seed_study/dense7_best100/paired/source/safe_rl_mpc/
 dynamic/paper_results/three_seed_study/dense7_best100/classical/source/safe_rl_mpc/__pycache__/
 dynamic/paper_results/three_seed_study/dense7_best100/classical/source/safe_rl_mpc/controllers/__pycache__/
 dynamic/run_matched_replication.sh
+dynamic/newtests/
+dynamic/tests/
+
