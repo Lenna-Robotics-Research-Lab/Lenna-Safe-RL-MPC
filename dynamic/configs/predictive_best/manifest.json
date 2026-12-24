@@ -1,0 +1,360 @@
+{
+  "description": "Latest locally traceable full-horizon benchmark setup; not the team-reported rerun. General and dense policies are explicitly selected per scenario.",
+  "horizon": 19,
+  "dt": 0.1,
+  "timeout_s": 30,
+  "methods": {
+    "OASIS": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": true,
+          "feedback": true,
+          "episodes": 1600,
+          "training_seed": 123,
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "observation_size": 89,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/OASIS_general.pt",
+          "checkpoint_sha256": "cc136a38af15ad3ef36a922eb642a16cabeee02e54d00be9af64f05541e68ee3"
+        },
+        "dense": {
+          "cbf": true,
+          "feedback": true,
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "observation_size": 131,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/OASIS_dense.pt",
+          "checkpoint_sha256": "58aa3f1652ba1dd871763639443d63955f18a196ae064d2c41e4c7e6c5da81b2"
+        }
+      },
+      "scenes": "configs/predictive_best/OASIS_scenes.json"
+    },
+    "A1": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": true,
+          "feedback": true,
+          "training_seed": 123,
+          "episodes": 1600,
+          "observation_size": 89,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "actor_final_relu": false,
+          "checkpoint": "checkpoints/predictive_best/A1_general.pt",
+          "checkpoint_sha256": "da2cb8ea2cd194f7e2a02ec4157c4e69cf3efa6e6b750e2a805d3e705890226c"
+        },
+        "dense": {
+          "cbf": true,
+          "feedback": true,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "observation_size": 131,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/A1_dense.pt",
+          "checkpoint_sha256": "80444adc5a7ba5e7efa81e5ce92a485bf3378cf68533ca3b06ddb789c5169a09"
+        }
+      },
+      "scenes": "configs/predictive_best/A1_scenes.json"
+    },
+    "A2": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": true,
+          "feedback": false,
+          "training_seed": 123,
+          "episodes": 1600,
+          "observation_size": 88,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "actor_final_relu": false,
+          "checkpoint": "checkpoints/predictive_best/A2_general.pt",
+          "checkpoint_sha256": "18c388e653b8c832a2debe598e044ec66d057412f534b5c8e02f98b27f559133"
+        },
+        "dense": {
+          "cbf": true,
+          "feedback": false,
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "observation_size": 130,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/A2_dense.pt",
+          "checkpoint_sha256": "5e317cd7c2d3f3b36f97a18079cee7e63016e513d442462330fb8826a4fdba43"
+        }
+      },
+      "scenes": "configs/predictive_best/A2_scenes.json"
+    },
+    "A3": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": true,
+          "feedback": false,
+          "training_seed": 42,
+          "episodes": 1600,
+          "observation_size": 88,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "actor_final_relu": false,
+          "checkpoint": "checkpoints/predictive_best/A3_general.pt",
+          "checkpoint_sha256": "01ae4a40e2cab3e9fbeb5c52c987f91f8e95e09110459efbbe734aee4cc56225"
+        },
+        "dense": {
+          "cbf": true,
+          "feedback": false,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "observation_size": 130,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/A3_dense.pt",
+          "checkpoint_sha256": "fd28d708cd840f8df8c9bea59422d9cd04f26155bc2df65ea476f6ca2b5f5d5a"
+        }
+      },
+      "scenes": "configs/predictive_best/A3_scenes.json"
+    },
+    "Bplus": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": false,
+          "feedback": true,
+          "training_seed": 123,
+          "episodes": 1600,
+          "observation_size": 89,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "actor_final_relu": true,
+          "checkpoint": "checkpoints/predictive_best/Bplus_general.pt",
+          "checkpoint_sha256": "37d0ea10eb060e2ee454f86102dbcece6f5df565f66af4417e7f7f12f29ea27c"
+        },
+        "dense": {
+          "cbf": false,
+          "feedback": true,
+          "training_seed": 123,
+          "episodes": 1600,
+          "observation_size": 89,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "qp_failure_penalty": 0.5,
+          "emergency_stop_penalty": 1.0,
+          "actor_final_relu": true,
+          "checkpoint": "checkpoints/predictive_best/Bplus_dense.pt",
+          "checkpoint_sha256": "37d0ea10eb060e2ee454f86102dbcece6f5df565f66af4417e7f7f12f29ea27c"
+        }
+      },
+      "scenes": "configs/predictive_best/Bplus_scenes.json"
+    },
+    "B0": {
+      "kind": "sac",
+      "profiles": {
+        "general": {
+          "cbf": false,
+          "feedback": false,
+          "episodes": 1600,
+          "training_seed": 123,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "observation_size": 88,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/B0_general.pt",
+          "checkpoint_sha256": "b00a2d92b63165e86c35f94078dc5ce312ee05d6326f0338e03ea7f5fe0b8d48"
+        },
+        "dense": {
+          "cbf": false,
+          "feedback": false,
+          "episodes": 1600,
+          "training_seed": 123,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0,
+          "observation_size": 88,
+          "actor_final_relu": true,
+          "hidden_sizes": [
+            192,
+            192
+          ],
+          "checkpoint": "checkpoints/predictive_best/B0_dense.pt",
+          "checkpoint_sha256": "b00a2d92b63165e86c35f94078dc5ce312ee05d6326f0338e03ea7f5fe0b8d48"
+        }
+      },
+      "scenes": "configs/predictive_best/B0_scenes.json"
+    },
+    "MPC": {
+      "kind": "classical",
+      "profiles": {
+        "general": {
+          "cbf": false,
+          "feedback": false,
+          "episodes": null,
+          "training_seed": null,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0
+        },
+        "dense": {
+          "cbf": false,
+          "feedback": false,
+          "episodes": null,
+          "training_seed": null,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0
+        }
+      },
+      "scenes": "configs/predictive_best/MPC_scenes.json"
+    },
+    "MPC_CBF": {
+      "kind": "classical",
+      "profiles": {
+        "general": {
+          "cbf": true,
+          "feedback": false,
+          "episodes": null,
+          "training_seed": null,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0
+        },
+        "dense": {
+          "cbf": true,
+          "feedback": false,
+          "episodes": null,
+          "training_seed": null,
+          "qp_failure_penalty": 0.0,
+          "emergency_stop_penalty": 0.0
+        }
+      },
+      "scenes": "configs/predictive_best/MPC_CBF_scenes.json"
+    },
+    "GO_MPC": {
+      "kind": "ppo",
+      "checkpoint": "checkpoints/predictive_best/GO_MPC_PPO1600.pt",
+      "scenes": "configs/predictive_best/GO_MPC_scenes.json",
+      "source": "/home/arian/Documents/ChatGPT/Safe RLMPC/go_mpc_exact_nn_ppo1600_seed123/benchmark1000"
+    }
+  },
+  "sources": {
+    "OASIS/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/oasis_predictive1600_benchmark1000/OASIS",
+    "OASIS/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/oasis_predictive1600_benchmark1000/OASIS",
+    "OASIS/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/oasis_dense1600_static4_dynamic8_250/OASIS",
+    "OASIS/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/oasis_predictive1600_benchmark1000/OASIS",
+    "A1/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/feedback_only",
+    "A1/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/feedback_only",
+    "A1/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense_ablations1600_seed123/A1/evaluation250/A1",
+    "A1/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/feedback_only",
+    "A2/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/penalty_only",
+    "A2/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/penalty_only",
+    "A2/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense_ablations1600_seed123/A2/evaluation250/A2",
+    "A2/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/penalty_only",
+    "A3/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/neither",
+    "A3/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/neither",
+    "A3/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense_ablations1600_seed123/A3/evaluation250/A3",
+    "A3/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/neither",
+    "Bplus/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/bplus_refined1600_benchmark1000/Bplus",
+    "Bplus/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/bplus_refined1600_benchmark1000/Bplus",
+    "Bplus/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense8_remaining250/Bplus",
+    "Bplus/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/bplus_refined1600_benchmark1000/Bplus",
+    "B0/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/GO_MPC",
+    "B0/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/GO_MPC",
+    "B0/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense8_remaining250/GO_MPC",
+    "B0/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/GO_MPC",
+    "MPC/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC",
+    "MPC/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC",
+    "MPC/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense8_remaining250/MPC",
+    "MPC/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC",
+    "MPC_CBF/nominal_mixed": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC_CBF",
+    "MPC_CBF/static_slalom": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC_CBF",
+    "MPC_CBF/dense8": "/home/arian/Documents/ChatGPT/Safe RLMPC/dense8_remaining250/MPC_CBF",
+    "MPC_CBF/noisy_uncertain": "/home/arian/Documents/ChatGPT/Safe RLMPC/predictive_final8_1000/MPC_CBF"
+  },
+  "checkpoint_hashes": {
+    "checkpoints/predictive_best/OASIS_general.pt": "cc136a38af15ad3ef36a922eb642a16cabeee02e54d00be9af64f05541e68ee3",
+    "checkpoints/predictive_best/OASIS_dense.pt": "58aa3f1652ba1dd871763639443d63955f18a196ae064d2c41e4c7e6c5da81b2",
+    "checkpoints/predictive_best/A1_general.pt": "da2cb8ea2cd194f7e2a02ec4157c4e69cf3efa6e6b750e2a805d3e705890226c",
+    "checkpoints/predictive_best/A1_dense.pt": "80444adc5a7ba5e7efa81e5ce92a485bf3378cf68533ca3b06ddb789c5169a09",
+    "checkpoints/predictive_best/A2_general.pt": "18c388e653b8c832a2debe598e044ec66d057412f534b5c8e02f98b27f559133",
+    "checkpoints/predictive_best/A2_dense.pt": "5e317cd7c2d3f3b36f97a18079cee7e63016e513d442462330fb8826a4fdba43",
+    "checkpoints/predictive_best/A3_general.pt": "01ae4a40e2cab3e9fbeb5c52c987f91f8e95e09110459efbbe734aee4cc56225",
+    "checkpoints/predictive_best/A3_dense.pt": "fd28d708cd840f8df8c9bea59422d9cd04f26155bc2df65ea476f6ca2b5f5d5a",
+    "checkpoints/predictive_best/Bplus_general.pt": "37d0ea10eb060e2ee454f86102dbcece6f5df565f66af4417e7f7f12f29ea27c",
+    "checkpoints/predictive_best/Bplus_dense.pt": "37d0ea10eb060e2ee454f86102dbcece6f5df565f66af4417e7f7f12f29ea27c",
+    "checkpoints/predictive_best/B0_general.pt": "b00a2d92b63165e86c35f94078dc5ce312ee05d6326f0338e03ea7f5fe0b8d48",
+    "checkpoints/predictive_best/B0_dense.pt": "b00a2d92b63165e86c35f94078dc5ce312ee05d6326f0338e03ea7f5fe0b8d48",
+    "checkpoints/predictive_best/GO_MPC_PPO1600.pt": "3f6bb2f978cbe0d9ef35bd5ea94c317a8d1e9d58b1b4668441f4ee09d5cc0a10"
+  },
+  "code_hashes": {
+    "safe_rl_mpc/controllers/predictive_barrier.py": "dc935496d138e9d9ec6d13f4b7644b80fe76db909cf5199287b59ab05bd2e107",
+    "safe_rl_mpc/controllers/refined_predictive_base.py": "375c2ece3e242021b1eee024dd3690624c2373d1e5003fbe7deff63775922b52",
+    "safe_rl_mpc/envs/dynamic_navigation.py": "c51b9da07bb939d9c906e45fc8c6e6546c27f8d636eafcbe14deae333b799df3",
+    "safe_rl_mpc/dynamics.py": "1cc5b409b5cb03b04ebf1e4933e27d55d6669f0a916264462628ae170d7bf4e1",
+    "safe_rl_mpc/rl/sac.py": "134cdb06cedbee09701fe90be759b87c2c9ef87576c4ffeb0f2d222ffcd3efc5",
+    "safe_rl_mpc/rl/go_mpc_network.py": "1c9e127b41f4d3e213a7b45c9c3ed87ac6ee4d1705fe3c21f2d08d75af4f5e9d",
+    "safe_rl_mpc/rl/go_mpc_environment.py": "dc7201d7d68503ba0fc74b4d93c84ce750bd94f5d053ff43e7bde3f27b064b79",
+    "reproduce.py": "970c2dfb9aa5e69f6df2ff58068681575f43bb8655e4a6b6fbc3ba78b02d2a49",
+    "safe_rl_mpc/hierarchy.py": "782a6c5315739f1e987521082e38e423da967be35590b1888f86b3a07c49a09c",
+    "safe_rl_mpc/config.py": "60e83369ba61bd01054b0652a553bef99f6c0a9e53238866609f0a75606ba10c",
+    "safe_rl_mpc/scenarios.py": "0ec4b6b8c44887a93b64d64ed3aa40c732724fadb128f0c27ad4d5f02da26d9c",
+    "safe_rl_mpc/controllers/unified_qp.py": "523536a25135b27cc77926762dbbcc0e4645024971d62b6676298bcf3fde82a7"
+  },
+  "scene_hashes": {
+    "configs/predictive_best/OASIS_scenes.json": "2e7ab096ef0f5935dc1e501de1cbb107cf4441bf1ece178a189ae06ff38444e3",
+    "configs/predictive_best/A1_scenes.json": "e3e568ae6697100eb215df9e0f32e6d66d4d2012332e75a3ec1e69c324c3bc06",
+    "configs/predictive_best/A2_scenes.json": "c5e1edeb3be91db7ce6c276d8d62837115e2f27811f9377105962fe1a90baa90",
+    "configs/predictive_best/A3_scenes.json": "ced029f20f9a1cfb762cca3c637becf40992074af869b366bc8705a4c791f805",
+    "configs/predictive_best/Bplus_scenes.json": "662f6593be3a1cf32168a4b980ea7555bb55e7b6691bc94ff1cffb1c3216b50e",
+    "configs/predictive_best/B0_scenes.json": "b0fa3ed9d955a1076e15c5ad5164a12224cd3aa76522ba9163c720882e1382e8",
+    "configs/predictive_best/MPC_scenes.json": "e0d54e89545c862cf7af0cbc0b4b4036a916e70fbce46848d6d6d57ee8c0775a",
+    "configs/predictive_best/MPC_CBF_scenes.json": "db958fb58104cf7ebbe3de527a72d07418e7d78b4e8b6565ef9f3d9f45ae9d21",
+    "configs/predictive_best/GO_MPC_scenes.json": "7a7950348d3fa4309ee58961182083e0a2c4d66740e91a35189042ac2c21c312"
+  },
+  "verified_runtime": {
+    "python": "3.12.14",
+    "numpy": "2.5.2",
+    "scipy": "1.18.1",
+    "osqp": "1.1.3",
+    "torch": "2.14.0",
+    "PyYAML": "6.0.3"
+  }
+}
