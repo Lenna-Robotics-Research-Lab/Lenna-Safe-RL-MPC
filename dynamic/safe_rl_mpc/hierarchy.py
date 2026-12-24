@@ -55,6 +55,18 @@ class HierarchicalNavigationEnv:
             self.plant.obstacle_count,
             use_hocbf=mode.use_cbf,
         )
+        if config.mpc.controller_variant == "predictive":
+            from .controllers.predictive_barrier import PredictiveBarrierMPC
+            self.mpc = PredictiveBarrierMPC(
+                config.robot, config.mpc, config.cbf,
+                self.plant.obstacle_count, use_hocbf=mode.use_cbf,
+            )
+            self.mpc.configure(config.robot.dt)
+            self.mpc.set_workspace_bounds(config.environment.world_bounds)
+            self.mpc.refinement_iterations = 3
+            self.mpc.hocbf_obstacle_limit = None
+        elif config.mpc.controller_variant != "legacy":
+            raise ValueError("Unknown controller_variant: " + config.mpc.controller_variant)
         self.subgoals: List[np.ndarray] = []
         self.nominal_controls: List[np.ndarray] = []
         self.applied_controls: List[np.ndarray] = []
