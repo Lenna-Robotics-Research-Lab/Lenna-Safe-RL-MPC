@@ -1,0 +1,574 @@
+scenarios:
+- id: nominal_mixed
+  description: Predictive controller nominal_mixed; exact benchmark replay uses reproduce.py
+  seed_offset: 0
+  overrides:
+    seed: 123
+    robot:
+      dt: 0.1
+      radius: 0.25
+      v_min: 0.0
+      v_max: 1.1
+      omega_min: -2
+      omega_max: 2
+      acceleration_min: -3
+      acceleration_max: 3
+      angular_acceleration_min: -3
+      angular_acceleration_max: 3
+    mpc:
+      horizon: 19
+      backend: auto
+      max_iterations: 16000
+      cbf_failure_mpc_recovery: false
+      solver_tolerance: 0.0002
+      position_weight: 0.0
+      heading_weight: 0.25
+      speed_weight: 0.35
+      acceleration_weight: 0.07
+      angular_acceleration_weight: 0.05
+      control_rate_weight: 0.1
+      terminal_weight: 25.0
+      obstacle_slack_weight: 25000.0
+      planning_margin: 0.06
+      cbf_gamma1: 3.2
+      cbf_gamma2: 3.2
+      trust_region_acceleration: 3.0
+      trust_region_angular_acceleration: 3.2
+      qp_regularization: 1.0e-06
+      slack_tolerance: 0.0001
+      controller_variant: predictive
+    cbf:
+      safety_margin: 0.06
+      gamma1: 2.0
+      gamma2: 2.0
+      active_distance: 2.8
+      backend: auto
+      tolerance: 2.0e-05
+      acceleration_weight: 1.0
+      angular_acceleration_weight: 0.25
+      obstacle_acceleration_bound: 0.16
+      predictive_guard_horizon: 1.0
+      predictive_guard_margin: 0.1
+      predictive_braking_gain: 1.35
+    dynamic_obstacles:
+      count: 3
+      radius: 0.28
+      speed: 0.48
+      behavior: mixed
+      motion_uncertainty: 0.1
+      sensing_noise_position: 0.015
+      sensing_noise_velocity: 0.025
+      trajectories: null
+    environment:
+      start:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      goal:
+      - 6.0
+      - -1.0
+      goal_tolerance: 0.3
+      world_bounds:
+      - -0.7
+      - 6.7
+      - -2.5
+      - 2.5
+      max_control_steps: 300
+      subgoal_hold_steps: 4
+      max_subgoal_distance: 1.35
+      goal_capture_radius: 1.0
+      repair_static_subgoals: true
+      sensor_range: 4.5
+      static_obstacles:
+      - - 1.9
+        - 1.12
+        - 0.38
+      - - 3.25
+        - -1.05
+        - 0.4
+      - - 4.7
+        - 1.05
+        - 0.4
+      progress_reward: 10.0
+      step_penalty: 0.07
+      control_penalty: 0.012
+      intervention_penalty: 0.02
+      success_reward: 120.0
+      collision_penalty: 120.0
+      qp_failure_penalty: 0.5
+      emergency_stop_penalty: 1.0
+      optimization_feedback: true
+      policy_obstacle_capacity: 12
+    sac:
+      hidden_sizes:
+      - 192
+      - 192
+      replay_capacity: 120000
+      batch_size: 64
+      discount: 0.99
+      target_smoothing: 0.005
+      actor_learning_rate: 0.0003
+      critic_learning_rate: 0.0003
+      alpha_learning_rate: 0.0003
+      target_entropy: -2.0
+      reward_scale: 0.1
+      behavior_cloning_steps: 1000
+      demonstration_episodes: 50
+      online_imitation_steps: 80
+      imitation_weight: 3.0
+      imitation_decay_steps: 5000
+      updates_per_step: 1
+      deployment_residual_weight: 1.0
+- id: static_slalom
+  description: Predictive controller static_slalom; exact benchmark replay uses reproduce.py
+  seed_offset: 1000
+  overrides:
+    seed: 123
+    robot:
+      dt: 0.1
+      radius: 0.25
+      v_min: 0.0
+      v_max: 1.1
+      omega_min: -2
+      omega_max: 2
+      acceleration_min: -3
+      acceleration_max: 3
+      angular_acceleration_min: -3
+      angular_acceleration_max: 3
+    mpc:
+      horizon: 19
+      backend: auto
+      max_iterations: 16000
+      cbf_failure_mpc_recovery: false
+      solver_tolerance: 0.0002
+      position_weight: 0.0
+      heading_weight: 0.25
+      speed_weight: 0.35
+      acceleration_weight: 0.07
+      angular_acceleration_weight: 0.05
+      control_rate_weight: 0.1
+      terminal_weight: 25.0
+      obstacle_slack_weight: 25000.0
+      planning_margin: 0.06
+      cbf_gamma1: 3.2
+      cbf_gamma2: 3.2
+      trust_region_acceleration: 3.0
+      trust_region_angular_acceleration: 3.2
+      qp_regularization: 1.0e-06
+      slack_tolerance: 0.0001
+      controller_variant: predictive
+    cbf:
+      safety_margin: 0.06
+      gamma1: 2.0
+      gamma2: 2.0
+      active_distance: 2.8
+      backend: auto
+      tolerance: 2.0e-05
+      acceleration_weight: 1.0
+      angular_acceleration_weight: 0.25
+      obstacle_acceleration_bound: 0.16
+      predictive_guard_horizon: 1.0
+      predictive_guard_margin: 0.1
+      predictive_braking_gain: 1.35
+    dynamic_obstacles:
+      count: 0
+      radius: 0.28
+      speed: 0.6
+      behavior: mixed
+      motion_uncertainty: 0.1
+      sensing_noise_position: 0.015
+      sensing_noise_velocity: 0.025
+      trajectories: null
+    environment:
+      start:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      goal:
+      - 6.0
+      - -1.0
+      goal_tolerance: 0.3
+      world_bounds:
+      - -0.7
+      - 6.7
+      - -2.5
+      - 2.5
+      max_control_steps: 300
+      subgoal_hold_steps: 4
+      max_subgoal_distance: 1.35
+      goal_capture_radius: 1.0
+      repair_static_subgoals: true
+      sensor_range: 4.5
+      static_obstacles:
+      - - 1.15
+        - 0.82
+        - 0.34
+      - - 1.95
+        - -0.82
+        - 0.34
+      - - 2.75
+        - 0.7
+        - 0.34
+      - - 3.55
+        - -0.7
+        - 0.34
+      - - 4.35
+        - 0.55
+        - 0.34
+      - - 5.15
+        - -0.55
+        - 0.34
+      progress_reward: 10.0
+      step_penalty: 0.07
+      control_penalty: 0.012
+      intervention_penalty: 0.02
+      success_reward: 120.0
+      collision_penalty: 120.0
+      qp_failure_penalty: 0.5
+      emergency_stop_penalty: 1.0
+      optimization_feedback: true
+      policy_obstacle_capacity: 12
+    sac:
+      hidden_sizes:
+      - 192
+      - 192
+      replay_capacity: 120000
+      batch_size: 64
+      discount: 0.99
+      target_smoothing: 0.005
+      actor_learning_rate: 0.0003
+      critic_learning_rate: 0.0003
+      alpha_learning_rate: 0.0003
+      target_entropy: -2.0
+      reward_scale: 0.1
+      behavior_cloning_steps: 1000
+      demonstration_episodes: 50
+      online_imitation_steps: 80
+      imitation_weight: 3.0
+      imitation_decay_steps: 5000
+      updates_per_step: 1
+      deployment_residual_weight: 1.0
+- id: dense8
+  description: Predictive controller dense8; exact benchmark replay uses reproduce.py
+  seed_offset: 2000
+  overrides:
+    seed: 5599167815140374864
+    robot:
+      dt: 0.1
+      radius: 0.25
+      v_min: 0.0
+      v_max: 1.1
+      omega_min: -2
+      omega_max: 2
+      acceleration_min: -3
+      acceleration_max: 3
+      angular_acceleration_min: -3
+      angular_acceleration_max: 3
+    mpc:
+      horizon: 19
+      backend: auto
+      max_iterations: 16000
+      cbf_failure_mpc_recovery: false
+      solver_tolerance: 0.0002
+      position_weight: 0.0
+      heading_weight: 0.25
+      speed_weight: 0.35
+      acceleration_weight: 0.07
+      angular_acceleration_weight: 0.05
+      control_rate_weight: 0.1
+      terminal_weight: 25.0
+      obstacle_slack_weight: 25000.0
+      planning_margin: 0.06
+      cbf_gamma1: 3.2
+      cbf_gamma2: 3.2
+      trust_region_acceleration: 3.0
+      trust_region_angular_acceleration: 3.2
+      qp_regularization: 1.0e-06
+      slack_tolerance: 0.0001
+      controller_variant: predictive
+    cbf:
+      safety_margin: 0.06
+      gamma1: 2.0
+      gamma2: 2.0
+      active_distance: 2.8
+      backend: auto
+      tolerance: 2.0e-05
+      acceleration_weight: 1.0
+      angular_acceleration_weight: 0.25
+      obstacle_acceleration_bound: 0.16
+      predictive_guard_horizon: 1.0
+      predictive_guard_margin: 0.1
+      predictive_braking_gain: 1.35
+    dynamic_obstacles:
+      count: 8
+      radius: 0.28
+      speed: 0.65
+      behavior: mixed
+      motion_uncertainty: 0.0
+      sensing_noise_position: 0.015
+      sensing_noise_velocity: 0.025
+      trajectories:
+      - amplitude: 2.350549211055889
+        center:
+        - 4.38371999743345
+        - 0.352424353250647
+        direction:
+        - 0.8065086172331493
+        - -0.5912223357829722
+        phase: -2.2877813572068995
+        speed: 0.40257676071279525
+      - amplitude: 1.2695404940809483
+        center:
+        - 4.226896051914522
+        - 1.670129606172734
+        direction:
+        - -0.9940897823541329
+        - -0.10856106401059601
+        phase: 0.299072799962802
+        speed: 0.2651916183936661
+      - amplitude: 2.267110437414952
+        center:
+        - 1.6805694214508833
+        - -0.3757438026214206
+        direction:
+        - 0.8192905130242955
+        - -0.5733786316810096
+        phase: 1.1745131938615891
+        speed: 0.51594715135774
+      - amplitude: 1.6943389474042316
+        center:
+        - 0.871370187677146
+        - 0.3890218315151506
+        direction:
+        - -0.316700767310582
+        - -0.9485254999128324
+        phase: -2.6944466693411235
+        speed: 0.41566510203653173
+      - amplitude: 1.0203958692153958
+        center:
+        - 1.3690872204922369
+        - 1.6827810244470698
+        direction:
+        - 0.9876827013869175
+        - 0.15647006544716832
+        phase: 2.054026712933293
+        speed: 0.29799259568618675
+      - amplitude: 1.9866438615040458
+        center:
+        - 3.5834318208089724
+        - -0.1290016642877988
+        direction:
+        - -0.5551397100066275
+        - -0.8317571174169521
+        phase: 1.8595568776611504
+        speed: 0.2658134480679819
+      - amplitude: 1.4741437055031739
+        center:
+        - 4.585868570164029
+        - 0.20527898439008352
+        direction:
+        - 0.6966189798111587
+        - -0.7174412846824891
+        phase: 1.128467254950876
+        speed: 0.43011743806902614
+      - amplitude: 1.09857249687736
+        center:
+        - 4.941254893913548
+        - -1.0857631917280763
+        direction:
+        - -0.6866777203408269
+        - -0.7269619717616082
+        phase: 1.682144020206347
+        speed: 0.2921662757005869
+    environment:
+      start:
+      - 4.18942477339207
+      - 0.6268889660191372
+      - 2.8651473038068143
+      - 0.0
+      - 0.0
+      goal:
+      - 6.0
+      - -1
+      goal_tolerance: 0.3
+      world_bounds:
+      - -0.7
+      - 6.7
+      - -2.5
+      - 2.5
+      max_control_steps: 300
+      subgoal_hold_steps: 4
+      max_subgoal_distance: 1.35
+      goal_capture_radius: 1.0
+      repair_static_subgoals: true
+      sensor_range: 4.5
+      static_obstacles:
+      - - 2.587778388424219
+        - 0.4629063808645526
+        - 0.3951731786261982
+      - - 1.6940783880143762
+        - -1.4016111797766615
+        - 0.27346483812583117
+      - - 5.8632701636724445
+        - 0.9609337742226209
+        - 0.34518786443758054
+      - - 0.8059977155597837
+        - -1.841204417302913
+        - 0.33855008285590343
+      progress_reward: 10.0
+      step_penalty: 0.07
+      control_penalty: 0.012
+      intervention_penalty: 0.02
+      success_reward: 120.0
+      collision_penalty: 120.0
+      qp_failure_penalty: 0.5
+      emergency_stop_penalty: 1.0
+      optimization_feedback: true
+      policy_obstacle_capacity: 18
+    sac:
+      hidden_sizes:
+      - 192
+      - 192
+      replay_capacity: 120000
+      batch_size: 64
+      discount: 0.99
+      target_smoothing: 0.005
+      actor_learning_rate: 0.0003
+      critic_learning_rate: 0.0003
+      alpha_learning_rate: 0.0003
+      target_entropy: -2.0
+      reward_scale: 0.1
+      behavior_cloning_steps: 1000
+      demonstration_episodes: 50
+      online_imitation_steps: 80
+      imitation_weight: 3.0
+      imitation_decay_steps: 5000
+      updates_per_step: 1
+      deployment_residual_weight: 1.0
+- id: noisy_uncertain
+  description: Predictive controller noisy_uncertain; exact benchmark replay uses
+    reproduce.py
+  seed_offset: 3000
+  overrides:
+    seed: 123
+    robot:
+      dt: 0.1
+      radius: 0.25
+      v_min: 0.0
+      v_max: 1.1
+      omega_min: -2
+      omega_max: 2
+      acceleration_min: -3
+      acceleration_max: 3
+      angular_acceleration_min: -3
+      angular_acceleration_max: 3
+    mpc:
+      horizon: 19
+      backend: auto
+      max_iterations: 16000
+      cbf_failure_mpc_recovery: false
+      solver_tolerance: 0.0002
+      position_weight: 0.0
+      heading_weight: 0.25
+      speed_weight: 0.35
+      acceleration_weight: 0.07
+      angular_acceleration_weight: 0.05
+      control_rate_weight: 0.1
+      terminal_weight: 25.0
+      obstacle_slack_weight: 25000.0
+      planning_margin: 0.06
+      cbf_gamma1: 3.2
+      cbf_gamma2: 3.2
+      trust_region_acceleration: 3.0
+      trust_region_angular_acceleration: 3.2
+      qp_regularization: 1.0e-06
+      slack_tolerance: 0.0001
+      controller_variant: predictive
+    cbf:
+      safety_margin: 0.06
+      gamma1: 2.0
+      gamma2: 2.0
+      active_distance: 2.8
+      backend: auto
+      tolerance: 2.0e-05
+      acceleration_weight: 1.0
+      angular_acceleration_weight: 0.25
+      obstacle_acceleration_bound: 0.16
+      predictive_guard_horizon: 1.0
+      predictive_guard_margin: 0.1
+      predictive_braking_gain: 1.35
+    dynamic_obstacles:
+      count: 4
+      radius: 0.3
+      speed: 0.62
+      behavior: mixed
+      motion_uncertainty: 0.22
+      sensing_noise_position: 0.05
+      sensing_noise_velocity: 0.09
+      trajectories: null
+    environment:
+      start:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      goal:
+      - 6.0
+      - -1.0
+      goal_tolerance: 0.3
+      world_bounds:
+      - -0.7
+      - 6.7
+      - -2.5
+      - 2.5
+      max_control_steps: 300
+      subgoal_hold_steps: 4
+      max_subgoal_distance: 1.35
+      goal_capture_radius: 1.0
+      repair_static_subgoals: true
+      sensor_range: 4.5
+      static_obstacles:
+      - - 1.8
+        - 1.15
+        - 0.38
+      - - 3.2
+        - -1.1
+        - 0.4
+      - - 4.7
+        - 1.1
+        - 0.4
+      progress_reward: 10.0
+      step_penalty: 0.07
+      control_penalty: 0.012
+      intervention_penalty: 0.02
+      success_reward: 120.0
+      collision_penalty: 120.0
+      qp_failure_penalty: 0.5
+      emergency_stop_penalty: 1.0
+      optimization_feedback: true
+      policy_obstacle_capacity: 12
+    sac:
+      hidden_sizes:
+      - 192
+      - 192
+      replay_capacity: 120000
+      batch_size: 64
+      discount: 0.99
+      target_smoothing: 0.005
+      actor_learning_rate: 0.0003
+      critic_learning_rate: 0.0003
+      alpha_learning_rate: 0.0003
+      target_entropy: -2.0
+      reward_scale: 0.1
+      behavior_cloning_steps: 1000
+      demonstration_episodes: 50
+      online_imitation_steps: 80
+      imitation_weight: 3.0
+      imitation_decay_steps: 5000
+      updates_per_step: 1
+      deployment_residual_weight: 1.0

@@ -25,6 +25,7 @@ class RobotConfig:
 
 @dataclass
 class MPCConfig:
+    controller_variant: str = "legacy"
     # One real-time-iteration SQP step is condensed to one horizon-wide QP.
     horizon: int = 15
     backend: str = "auto"
