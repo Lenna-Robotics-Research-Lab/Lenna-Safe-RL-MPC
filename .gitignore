@@ -29,3 +29,5 @@ dynamic/run_matched_replication.sh
 dynamic/newtests/
 dynamic/tests/
 
+dynamic/docs/LEGACY_README.md
+dynamic/safe_rl_mpc/utils/__pycache__/
