@@ -259,10 +259,10 @@ def _select_scenarios(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="configs/dynamic_crowd.yaml")
-    parser.add_argument("--suite", default="configs/scenario_suite.yaml")
+    parser.add_argument("--config", default="configs/predictive_oasis.yaml")
+    parser.add_argument("--suite", default="configs/predictive_scenarios.yaml")
     parser.add_argument("--mode", choices=sorted(ABLATION_MODES), default="A")
-    parser.add_argument("--policy", help="SAC checkpoint; required for A, B, and E")
+    parser.add_argument("--policy", help="SAC checkpoint override; required for B; A/E default to current general/dense OASIS")
     parser.add_argument("--episodes", type=int, default=3)
     parser.add_argument("--seed-base", type=int, default=9000)
     parser.add_argument("--scenarios", default="all", help="all or comma-separated scenario ids")
@@ -273,8 +273,8 @@ def main() -> None:
     if args.episodes < 1:
         parser.error("--episodes must be at least 1")
     mode = ABLATION_MODES[args.mode]
-    if mode.use_rl and not args.policy:
-        parser.error("--policy is required for modes A, B, and E")
+    if mode.use_rl and not args.policy and args.mode == "B":
+        parser.error("--policy is required for mode B")
 
     base_config = load_config(args.config)
     if args.mode == "C":
@@ -292,11 +292,19 @@ def main() -> None:
 
     for scenario_index, definition in enumerate(definitions):
         config = apply_scenario(base_config, definition)
+        selected_policy = args.policy
+        if mode.use_rl and selected_policy is None:
+            # Current general policy plus the separately trained Dense-8 specialist.
+            dense = definition.identifier in ("dense8", "dense_mixed")
+            profile = "dense" if dense else "general"
+            selected_policy = Path(__file__).resolve().parent / "checkpoints" / "predictive_best" / f"OASIS_{profile}.pt"
+            config.environment.policy_obstacle_capacity = 18 if dense else 12
+            config.environment.optimization_feedback = True
         environment = HierarchicalNavigationEnv(config, mode)
         policy = None
         if mode.use_rl:
             policy, checkpoint_metadata, policy_observation_size = load_policy(
-                args.policy, environment, config, args.device
+                selected_policy, environment, config, args.device
             )
         facts = _scenario_facts(config)
         rows = []
@@ -340,6 +348,9 @@ def main() -> None:
             }
         )
         scenario_documents[definition.identifier] = {
+            "policy_checkpoint": str(selected_policy) if mode.use_rl else None,
+            "policy_observation_size": policy_observation_size if mode.use_rl else None,
+            "checkpoint_metadata": checkpoint_metadata if mode.use_rl else {},
             "description": definition.description,
             "seed_offset": definition.seed_offset,
             "effective_config": config.to_dict(),
@@ -354,7 +365,7 @@ def main() -> None:
             "mode_name": mode.name,
             "episodes_per_scenario": args.episodes,
             "seed_base": args.seed_base,
-            "policy_checkpoint": str(args.policy) if args.policy else None,
+            "policy_checkpoint": str(args.policy) if args.policy else ("scenario-specific; see scenarios" if mode.use_rl else None),
             "policy_observation_size": policy_observation_size,
             "policy_obstacle_slots": (
                 (policy_observation_size - 4) // 7 if policy_observation_size is not None else None
