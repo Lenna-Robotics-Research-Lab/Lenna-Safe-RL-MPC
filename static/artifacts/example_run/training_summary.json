@@ -1,8 +1,0 @@
-{
-  "episodes": 12,
-  "average_reward_last_20": 18.37545694562026,
-  "success_rate_last_20": 0.16666666666666666,
-  "total_collisions": 0,
-  "minimum_safety_margin": 0.03603291945073467,
-  "total_high_level_steps": 282
-}
