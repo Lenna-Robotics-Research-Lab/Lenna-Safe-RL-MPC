@@ -1,4 +1,4 @@
-"""Isolated relaxed discrete-time barrier SQP; no unconditional safety guarantee."""
+"""Isolated relaxed discrete-time barrier SQP."""
 from copy import deepcopy
 import numpy as np
 from .refined_predictive_base import UnifiedMPCQP
