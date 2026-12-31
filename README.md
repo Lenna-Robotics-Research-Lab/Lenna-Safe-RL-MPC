@@ -1,4 +1,5 @@
 # Leanna Robotics' Optimization-Aware Subgoal Inference with Safety Constraints
+[![arXiv](https://img.shields.io/badge/arXiv-2611.11996-b31b1b.svg)](https://arxiv.org/abs/2611.11996)
 
 OASIS uses an SAC policy to select local subgoals for a mobile robot. An NMPC controller tracks each subgoal and reports whether it found an acceptable control sequence. The policy uses this feedback when choosing the next subgoal.
 
@@ -59,7 +60,7 @@ For a quick check, run one episode in each of the four scenarios.
 python reproduce.py --method OASIS --episodes-per-scenario 1 --output results/oasis_smoke
 ```
 
-For the full 1,000-episode OASIS benchmark, run `python reproduce.py --method OASIS`. To evaluate all nine methods sequentially, use this Bash loop.
+For the full OASIS benchmark, run `python reproduce.py --method OASIS`. To evaluate all nine methods sequentially, use this Bash loop.
 
 ```bash
 for method in OASIS A1 A2 A3 Bplus B0 GO_MPC MPC MPC_CBF; do
@@ -113,7 +114,7 @@ The replay script loads the [packaged checkpoints](OASIS/checkpoints/predictive_
 
 The OASIS manuscript for *Robotics and Autonomous Systems* reports **96.4% goal success** over 1,000 episodes per method. Each scenario has 250 episodes with a 30 s limit. Dense-8 uses four static and eight moving obstacles. Timeouts count separately from goals.
 
-### Table 5. Overall navigation results
+### Overall navigation results
 
 | Method | Goal (%) | Timeout (%) | Collision (%) | QP failure (%) | Path (m) | Travel (s) | Mean (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -129,7 +130,7 @@ The OASIS manuscript for *Robotics and Autonomous Systems* reports **96.4% goal 
 
 Collision includes boundary violations. QP failure uses controller calls as the denominator. Path and travel time average successful episodes only. Mean controller time includes failed calls. Runs used different concurrent workloads, so timing comparisons are descriptive.
 
-### Table 6. Goal success by scenario (%)
+### Goal success by scenario (%)
 
 | Method | Nominal mixed | Static slalom | Dense-8 | Noisy/uncertain | Overall |
 |---|---:|---:|---:|---:|---:|
@@ -142,3 +143,20 @@ Collision includes boundary violations. QP failure uses controller calls as the 
 | GO-MPC | 99.2 | 100.0 | 81.2 | 91.2 | 92.90 |
 | MPC | 100.0 | 100.0 | 87.6 | 92.4 | 95.00 |
 | MPC-CBF | 100.0 | 100.0 | 89.2 | 95.2 | 96.10 |
+
+## Citation
+
+If you find OASIS useful in your research, please consider
+citing our [paper](https://arxiv.org/abs/2611.11996).
+
+```bibtex
+@misc{hajizadeh2026oasis,
+  title         = {{OASIS}: Optimization-Aware Subgoal Inference with Safety Constraints for Autonomous Mobile Robot Navigation},
+  author        = {Arian Hajizadeh and Javad Pourrafi Arabani and Negar Shenavar and Sana Bashiri and Seyed Majid Esmailzadeh},
+  year          = {2026},
+  eprint        = {2611.11996},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2611.11996}
+}
+```
