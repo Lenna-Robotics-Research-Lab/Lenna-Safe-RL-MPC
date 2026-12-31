@@ -243,7 +243,7 @@ class UnifiedMPCQP:
                 e=x[:2]-o.predicted_position(k*self.robot.dt)
                 raw=float(e@e/(self.robot.radius+o.radius+.05)**2-1)
                 required[k]=max(required[k],-raw)
-                margins.append(raw+slacks[k])
+                margins.append(raw + slacks[k]) # raw if want to remove slack
         bound=max(float(np.max(np.abs(controls)-3)),float(np.max(-states[:,3])),float(np.max(states[:,3]-1.1)),float(np.max(np.abs(states[:,4])-2)),float(np.max(np.abs(states[:,2])-1.5*np.pi)),float(np.max(np.abs(states[:,:2])-50)),float(np.max(-slacks)),0.)
         violation=max(bound,-min(margins,default=0))
         e=states[-1,:2]-goal;r=np.linalg.norm(e)
@@ -418,7 +418,7 @@ class UnifiedMPCQP:
         for k in range(n+1):
             for j,l,u in [(0,-50,50),(1,-50,50),(2,-1.5*np.pi,1.5*np.pi),(3,0,1.1),(4,-2,2)]:
                 add(sensitivities[k][j],l-states[k,j],u-states[k,j])
-            # Select nearest six by current distance, without reproducing upstream indexing bugs.
+            # Select nearest six by current distance, CHANGED.
             selected=obstacles
             for o in selected:
                 e=states[k,:2]-o.predicted_position(k*self.robot.dt)
