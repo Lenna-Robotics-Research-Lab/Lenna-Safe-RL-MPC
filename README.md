@@ -36,6 +36,21 @@ Lenna-Safe-RL-MPC/
     └── requirements.txt
 ```
 
+## Demonstrations
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Nominal Mixed</strong><br>
+      <img src="img/nominal_mixed_ep00.gif" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <strong>Dense Environment</strong><br>
+      <img src="img/dense8_ep00.gif" width="100%">
+    </td>
+  </tr>
+</table>
+
 ## Setup
 
 Use Linux and Python 3.12. The replay script uses the Unix `fcntl` module for file locking. From the repository root, run the following commands and stay in `OASIS/` for the examples below.
