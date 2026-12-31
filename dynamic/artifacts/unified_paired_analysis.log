@@ -1,6 +1,0 @@
-minimum_safety_margin_m      delta= 0.10113 p=0.062500
-duration_s                   delta= 0.08000 p=0.500000
-path_length_m                delta=-0.00567 p=1.000000
-path_efficiency_pct          delta= 12.84366 p=1.000000
-control_effort               delta=-0.32879 p=0.312500
-control_smoothness           delta=-0.05447 p=0.625000
